@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import contextlib
-import datetime
+import datetime as dt
+import re
 from collections.abc import Iterable, Sized
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -144,6 +145,7 @@ def _get_line2d_options(data: TikzData, obj: Line2D) -> list[str]:
                 lc=line_xcolor,
             ),
             addplot_options,
+            line_width,
         )
 
     if marker and linestyle is None:
@@ -238,24 +240,35 @@ def draw_linecollection(data: TikzData, obj: LineCollection) -> list[str]:
 
 
 def _marker(
-    data: TikzData, obj: Line2D, marker_data: MarkerData, addplot_options: list[str]
+    data: TikzData,
+    obj: Line2D,
+    marker_data: MarkerData,
+    addplot_options: list[str],
+    line_width: str | None,
 ) -> None:
     if marker_data.marker is None:
         msg = "Marker must be set."
         raise ValueError(msg)
     addplot_options.append("mark=" + marker_data.marker)
 
-    _marker_size(data, obj, addplot_options)
+    _marker_size(data, obj, addplot_options, line_width)
     _marker_every(data, obj, addplot_options)
     _marker_options(data, marker_data, addplot_options)
 
 
-def _marker_size(data: TikzData, obj: Line2D, addplot_options: list[str]) -> None:
+def _marker_size(
+    data: TikzData, obj: Line2D, addplot_options: list[str], line_width: str | None
+) -> None:
     mark_size = obj.get_markersize()
     if mark_size:
         ff = data.float_format
         # setting half size because pgfplots counts the radius/half-width
         pgf_size = 0.5 * mark_size
+        if data.strict and line_width:
+            linewidth_list = re.findall("[0-9]+[.]*[0-9]*", line_width)
+            if linewidth_list and float(linewidth_list[0]) > pgf_size:
+                pgf_size = 0
+
         addplot_options.append(f"mark size={pgf_size:{ff}}")
 
 
@@ -366,7 +379,7 @@ def _process_2d_table(data: TikzData, obj: Line2D) -> tuple[list[str], list[str]
     if np.any(ydata_mask) or not np.all(np.isfinite(ydata)):
         data.current_axis_options.add("unbounded coords=jump")
 
-    is_datetime = len(xdata) > 0 and isinstance(xdata[0], datetime.datetime)
+    is_datetime = len(xdata) > 0 and isinstance(xdata[0], dt.datetime)
 
     if is_datetime:
         xdata = np.array([date.strftime(DATE_FMT) for date in xdata])
@@ -418,7 +431,7 @@ def _get_xy_data(data: TikzData, obj: Line2D) -> tuple[np.ndarray, np.ndarray]:
 
     ff = data.float_format
 
-    if isinstance(xdata_iterable[0], datetime.datetime):
+    if isinstance(xdata_iterable[0], dt.datetime):
         xdata = np.array(xdata_iterable)
     else:
         if isinstance(xdata_iterable[0], str):
