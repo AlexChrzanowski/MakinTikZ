@@ -285,7 +285,7 @@ to install.
      >Sets the row separator for table data. Default is ```"\\n"```.
 
 * ##### ```legend_title_hspace``` : <em>string, optional</em>
-     >Sets extra height space for the legend's title.
+     >Sets extra horizontal space in front of the legend's title. Default is ```0```.
 
 * ##### ```power_limits``` : <em>lit of integers, optional</em>
      >Sets boundaries for plain notation, if using style=```"sci"```. Format as ```[lower, upper]```.
