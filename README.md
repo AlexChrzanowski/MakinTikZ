@@ -284,6 +284,12 @@ to install.
 * ##### ```table_row_sep``` : <em>string, optional</em>
      >Sets the row separator for table data. Default is ```"\\n"```.
 
+* ##### ```legend_title_hspace``` : <em>string, optional</em>
+     >Sets extra height space for the legend's title.
+
+* ##### ```power_limits``` : <em>lit of integers, optional</em>
+     >Sets boundaries for plain notation, if using style=```"sci"```. Format as ```[lower, upper]```.
+
 * ##### ```flavor``` : <em>string, optional</em>
      >Indicates the TeX flavor of the output code. Supports ```"latex"``` and ```"context"```. Default is ```"latex"```.
 
