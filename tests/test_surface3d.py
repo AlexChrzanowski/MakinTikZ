@@ -1,0 +1,67 @@
+"""Regression tests for filled 3D surfaces."""
+
+from typing import TYPE_CHECKING, cast
+
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import numpy as np
+
+import makintikz
+
+if TYPE_CHECKING:
+    from mpl_toolkits.mplot3d import Axes3D
+
+mpl.use("Agg")
+
+
+def test_surface3d() -> None:
+    x, y = np.meshgrid(np.arange(3), np.arange(3))
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    ax.plot_surface(x, y, x + y, color="red", shade=False, edgecolor="blue", linewidth=1.5)
+    code = makintikz.get_tikz_code(figure=fig, standalone=True)
+    plt.close(fig)
+
+    assert code.count("\\addplot3") == 1
+    assert "patch type=polygon" in code
+    assert "vertex count=4" in code
+    assert "mesh/color input=explicit" in code
+    assert "draw=blue" in code
+    assert "line width=1.5pt" in code
+    assert "(2, 2, 4) [color=red]" in code
+    assert "patchplots" in code
+    expected_vertices = 16
+    assert code.count(" [color=red]") == expected_vertices
+
+
+def test_surface3d_colormap_and_stride() -> None:
+    x, y = np.meshgrid(np.arange(5), np.arange(5))
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    ax.plot_surface(x, y, x + y, cmap="viridis", rstride=2, cstride=2)
+    code = makintikz.get_tikz_code(figure=fig)
+    fig.canvas.draw()
+    drawn_code = makintikz.get_tikz_code(figure=fig)
+    plt.close(fig)
+
+    assert code == drawn_code
+    assert "vertex count=8" in code
+    assert "(4, 4, 8)" in code
+    minimum_colors = 3
+    assert code.count("\\definecolor") >= minimum_colors
+
+
+def test_surface3d_missing_values() -> None:
+    x, y = np.meshgrid(np.arange(3), np.arange(3))
+    z = (x + y).astype(float)
+    z[0, 0] = np.nan
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    ax.plot_surface(x, y, z, color="red", shade=False, alpha=0.5)
+    code = makintikz.get_tikz_code(figure=fig)
+    plt.close(fig)
+
+    assert "vertex count=4" in code
+    assert "fill opacity=0.5" in code
+    assert "(0, 0," not in code
+    assert "(2, 2, 4)" in code
