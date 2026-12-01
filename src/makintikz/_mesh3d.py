@@ -153,7 +153,7 @@ def draw_surface3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
         pgf_color, _ = _color.mpl_color2xcolor(data, color[:3])
         for i in range(vertex_count):
             x, y, z = points[min(i, len(points) - 1)]
-            content.append(f"({x:{ff}}, {y:{ff}}, {z:{ff}}) [{pgf_color}]\n")
+            content.append(f"({x:{ff}}, {y:{ff}}, {z:{ff}}) [color={pgf_color}]\n")
 
     content.append("};\n")
     return content
