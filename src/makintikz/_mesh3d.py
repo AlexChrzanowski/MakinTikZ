@@ -90,14 +90,28 @@ def draw_mesh3d(data: TikzData, obj: Line3DCollection) -> list[str]:
     return content
 
 
-def draw_surface3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
-    """Convert filled 3D polygons into one depth-sorted PGFPlots patch plot."""
-    # Matplotlib stores original 3D vertices separately from projected paths.
+def _surface_polygons(obj: Poly3DCollection) -> list[np.ndarray]:
+    """Read original 3D polygons across Matplotlib storage formats."""
+    # Matplotlib 3.11+ stores padded XYZ faces and a per-vertex mask.
+    faces = getattr(obj, "_faces", None)
+    if faces is not None:
+        invalid = np.broadcast_to(getattr(obj, "_invalid_vertices", False), faces.shape[:2])
+        return [
+            np.asarray(face[~mask], dtype=float) for face, mask in zip(faces, invalid, strict=True)
+        ]
+
+    # Matplotlib 3.10 and earlier store homogeneous coordinates and slices.
     vertices = getattr(obj, "_vec", None)
-    slices = getattr(obj, "_segslices", [])
     if vertices is None:
         return []
+    return [
+        np.asarray(vertices[:3, segment].T, dtype=float)
+        for segment in getattr(obj, "_segslices", [])
+    ]
 
+
+def draw_surface3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
+    """Convert filled 3D polygons into one depth-sorted PGFPlots patch plot."""
     # Resolve colormapped face colors without using the depth-sorted 2D colors.
     obj.update_scalarmappable()
     faces = _normalize_color_cycle(
@@ -106,11 +120,11 @@ def draw_surface3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
     if not faces:
         return []
 
-    polygons = []
-    for index, segment in enumerate(slices):
-        points = np.asarray(vertices[:3, segment].T, dtype=float)
-        if len(points) >= RGB_CHANNELS and np.isfinite(points).all():
-            polygons.append((index, points))
+    polygons = [
+        (index, points)
+        for index, points in enumerate(_surface_polygons(obj))
+        if len(points) >= RGB_CHANNELS and np.isfinite(points).all()
+    ]
 
     if not polygons:
         return []
