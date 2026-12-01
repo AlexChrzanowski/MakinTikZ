@@ -21,7 +21,7 @@ from matplotlib.quiver import Quiver, QuiverKey
 from matplotlib.spines import Spine
 from matplotlib.text import Text
 from matplotlib.ticker import ScalarFormatter
-from mpl_toolkits.mplot3d.art3d import Line3DCollection
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 from typing_extensions import NotRequired, Unpack
 
 if TYPE_CHECKING:
@@ -258,12 +258,12 @@ def get_tikz_code(  # noqa: PLR0913
         savefig_dpi = mpl.rcParams["savefig.dpi"]
         data.dpi = savefig_dpi if isinstance(savefig_dpi, int) else mpl.rcParams["figure.dpi"]
 
-    # print message about necessary pgfplot libs to command line
-    if show_info:
-        _print_pgfplot_libs_message(data)
-
     # gather the file content
     content = _recurse(data, _get_figure(figure))
+
+    # Report libraries after the converters have registered them.
+    if show_info:
+        _print_pgfplot_libs_message(data)
 
     # Check if there is still an open groupplot environment. This occurs if not
     # all of the group plot slots are used.
@@ -350,7 +350,7 @@ def _generate_code(data: TikzData, content: list) -> str:
 
     if data.standalone:
         # When using pdflatex, \\DeclareUnicodeCharacter is necessary.
-        code = data.flavor.standalone(code)
+        code = data.flavor.standalone(code, data)
     return code
 
 
@@ -419,7 +419,9 @@ class _ContentManager:
         return content_out
 
 
-def _draw_collection(data: TikzData, child: Collection) -> list[str]:
+def _draw_collection(data: TikzData, child: Collection) -> list[str]:  # noqa: PLR0911
+    if isinstance(child, Poly3DCollection):
+        return _mesh3d.draw_surface3d(data, child)
     if isinstance(child, Line3DCollection):
         return _mesh3d.draw_mesh3d(data, child)
     if isinstance(child, PathCollection):

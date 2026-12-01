@@ -9,7 +9,7 @@ import numpy as np
 from . import _color
 
 if TYPE_CHECKING:
-    from mpl_toolkits.mplot3d.art3d import Line3DCollection
+    from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 
     from ._tikzdata import TikzData
 
@@ -88,3 +88,76 @@ def draw_mesh3d(data: TikzData, obj: Line3DCollection) -> list[str]:
         content.append("};\n")
 
     return content
+
+
+def draw_surface3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
+    """Convert filled 3D polygons into one depth-sorted PGFPlots patch plot."""
+    # Matplotlib stores original 3D vertices separately from projected paths.
+    vertices = getattr(obj, "_vec", None)
+    slices = getattr(obj, "_segslices", [])
+    if vertices is None:
+        return []
+
+    # Resolve colormapped face colors without using the depth-sorted 2D colors.
+    obj.update_scalarmappable()
+    faces = _normalize_color_cycle(
+        obj._facecolors if obj._face_is_mapped else obj._facecolor3d  # noqa: SLF001
+    )
+    if not faces:
+        return []
+
+    polygons = []
+    for index, segment in enumerate(slices):
+        points = np.asarray(vertices[:3, segment].T, dtype=float)
+        if len(points) >= RGB_CHANNELS and np.isfinite(points).all():
+            polygons.append((index, points))
+
+    if not polygons:
+        return []
+
+    # Repeat the final vertex of smaller faces; PGFPlots requires a fixed
+    # vertex count, but permits repeated vertices in polygon patches.
+    vertex_count = max(len(points) for _, points in polygons)
+    data.pgfplots_libs.add("patchplots")
+    options = [
+        "patch",
+        "patch type=polygon",
+        f"vertex count={vertex_count}",
+        "shader=flat",
+        "mesh/color input=explicit",
+        "z buffer=sort",
+        "draw=none",
+    ]
+    ff = data.float_format
+    _surface_style(data, obj, faces, options)
+
+    content = ["\\addplot3 [" + ", ".join(options) + "] coordinates {\n"]
+    for index, points in polygons:
+        color = faces[index % len(faces)]
+        # Use RGB metadata for each vertex, retaining Matplotlib's flat
+        # per-face colors (including the effects of shading and colormaps).
+        pgf_color, _ = _color.mpl_color2xcolor(data, color[:3])
+        for i in range(vertex_count):
+            x, y, z = points[min(i, len(points) - 1)]
+            content.append(f"({x:{ff}}, {y:{ff}}, {z:{ff}}) [{pgf_color}]\n")
+
+    content.append("};\n")
+    return content
+
+
+def _surface_style(data: TikzData, obj: Poly3DCollection, faces: list, options: list[str]) -> None:
+    """Apply uniform face opacity and edge styling to the surface."""
+    ff = data.float_format
+    if all(color[-1] == faces[0][-1] for color in faces) and faces[0][-1] != 1:
+        options.append(f"fill opacity={faces[0][-1]:{ff}}")
+
+    edges = _normalize_color_cycle(
+        obj._edgecolors if obj._edge_is_mapped else obj._edgecolor3d  # noqa: SLF001
+    )
+    widths = _normalize_scalar_cycle(obj.get_linewidths())
+    if edges and edges[0][-1] > 0 and widths and widths[0] > 0:
+        edge_color, rgba = _color.mpl_color2xcolor(data, edges[0])
+        options[options.index("draw=none")] = f"draw={edge_color}"
+        options.append(f"line width={widths[0]:{ff}}pt")
+        if rgba[-1] != 1:
+            options.append(f"draw opacity={rgba[-1]:{ff}}")
