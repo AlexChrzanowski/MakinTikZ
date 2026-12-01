@@ -28,10 +28,10 @@ def test_surface3d() -> None:
     assert "mesh/color input=explicit" in code
     assert "draw=blue" in code
     assert "line width=1.5pt" in code
-    assert "(2, 2, 4) [red]" in code
+    assert "(2, 2, 4) [color=red]" in code
     assert "patchplots" in code
     expected_vertices = 16
-    assert code.count(" [red]") == expected_vertices
+    assert code.count(" [color=red]") == expected_vertices
 
 
 def test_surface3d_colormap_and_stride() -> None:
