@@ -287,7 +287,7 @@ to install.
 * ##### ```legend_title_hspace``` : <em>string, optional</em>
      >Sets extra horizontal space in front of the legend's title. Default is ```"-.6cm"```.
 
-* ##### ```power_limits``` : <em>lit of integers, optional</em>
+* ##### ```power_limits``` : <em>list of integers, optional</em>
      >Sets boundaries for plain notation, if using style=```"sci"```. Format as ```[lower, upper]```.
 
 * ##### ```flavor``` : <em>string, optional</em>
