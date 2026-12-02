@@ -11,6 +11,7 @@ import numpy as np
 from matplotlib.axes import Subplot
 from matplotlib.colorbar import Colorbar
 from matplotlib.colors import Colormap, LinearSegmentedColormap, ListedColormap
+from matplotlib.scale import SymmetricalLogTransform
 from matplotlib.ticker import ScalarFormatter
 from mpl_toolkits.axes_grid1.mpl_axes import Axes as AxesGrid
 from mpl_toolkits.mplot3d.axes3d import Axes3D
@@ -312,6 +313,12 @@ class MyAxes:
         return xlim, ylim, zlim
 
     def _set_axis_scaling(self) -> None:
+        # PGFPlots has no native symlog mode. Transform original data coordinates
+        # and provide the inverse so labels and coordinate references remain valid.
+        for name, axis in (("x", self.obj.xaxis), ("y", self.obj.yaxis)):
+            transform = axis.get_transform()
+            if isinstance(transform, SymmetricalLogTransform):
+                self.data.current_axis_options.update(_symlog_options(name, transform))
         if self.obj.get_xscale() == "log":
             self.data.current_axis_options.add("xmode=log")
             self.data.current_axis_options.add(
@@ -674,8 +681,12 @@ class MyAxes:
         return ""
 
     def _get_ticks(self) -> None:
-        force_x_ticklabels = _uses_plain_scalar_tick_format(self.obj, "x")
-        force_y_ticklabels = _uses_plain_scalar_tick_format(self.obj, "y")
+        force_x_ticklabels = (
+            _uses_plain_scalar_tick_format(self.obj, "x") or self.obj.get_xscale() == "symlog"
+        )
+        force_y_ticklabels = (
+            _uses_plain_scalar_tick_format(self.obj, "y") or self.obj.get_yscale() == "symlog"
+        )
 
         powlimits = _get_powerlimits(self.obj)
         self.data.power_limits = powlimits
@@ -1540,6 +1551,29 @@ def _find_associated_colorbar(obj: Axes) -> Colorbar | None:
             # (reference to colorbar, reference to axis containing colorbar)
             return cbar
     return None
+
+
+def _symlog_options(name: str, transform: SymmetricalLogTransform) -> list[str]:
+    """Translate Matplotlib's piecewise symlog transform, normalized by linthresh."""
+    threshold = float(transform.linthresh)
+    base = float(transform.base)
+    adjusted = float(transform.linscale) / (1 - 1 / base)
+    # Normalize by threshold; this common scaling leaves relative positions intact.
+    # Clamp the logarithm input to keep the expression defined at zero.
+    forward = (
+        f"abs(#1)<={threshold:.15g} ? #1/{threshold:.15g}*{adjusted:.15g}"
+        f" : sign(#1)*({adjusted:.15g}+"
+        f"(ln(max(abs(#1),{threshold:.15g}))-ln({threshold:.15g}))/ln({base:.15g}))"
+    )
+    inverse = (
+        f"abs(#1)<={adjusted:.15g} ? #1/{adjusted:.15g}*{threshold:.15g}"
+        f" : sign(#1)*{threshold:.15g}*{base:.15g}^(abs(#1)-{adjusted:.15g})"
+    )
+    return [
+        f"{name} coord trafo/.code=" + r"{\pgfmathparse{" + forward + "}}",
+        f"{name} coord inv trafo/.code=" + r"{\pgfmathparse{" + inverse + "}}",
+        f"scaled {name} ticks=false",
+    ]
 
 
 def _try_f2i(x: float) -> float:
