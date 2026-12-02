@@ -194,13 +194,15 @@ def _parse_annotation_coords(float_format: str, coords: str, xy: tuple[float, fl
     if coords == "data":
         x, y = xy
         return f"(axis cs:{x:{float_format}},{y:{float_format}})"
+    if coords == "axes fraction":
+        x, y = xy
+        return f"(rel axis cs:{x:{float_format}},{y:{float_format}})"
     if coords in [
         "figure points",
         "figure pixels",
         "figure fraction",
         "axes points",
         "axes pixels",
-        "axes fraction",
         "data",
         "polar",
     ]:
@@ -274,7 +276,9 @@ def _annotation(data: TikzData, obj: Annotation, content: list[str]) -> str | tu
         text_pos = f"{xy_pos} ++({x:{ff}}{unit},{y:{ff}}{unit})"
     else:
         try:
-            text_pos = _parse_annotation_coords(ff, ann_xycoords, ann_xytext)
+            if not isinstance(ann_textcoords, str):
+                return obj.get_position()
+            text_pos = _parse_annotation_coords(ff, ann_textcoords, ann_xytext)
         except NotImplementedError:
             # Anything else except for explicit positioning is not supported yet
             return obj.get_position()
