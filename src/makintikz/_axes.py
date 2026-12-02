@@ -946,9 +946,8 @@ class MyAxes:
         # When x-ticks are only on top (tick_top), use xtick pos=right only - do NOT
         # use axis x line*=top, which would remove the bottom axis line. Matplotlib
         # keeps the bottom axis line and only moves ticks to top.
-        if not self.is_3d and not self.data.strict:
+        if not self.is_3d:
             # NOT SUPPORTED FOR 3D PLOTS
-            # We want to default to PGFPlot styles
             if x_tick_position == y_tick_position and x_tick_position is not None:
                 self.data.current_axis_options.add(f"tick pos={x_tick_position}")
             else:
