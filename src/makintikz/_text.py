@@ -113,7 +113,10 @@ def draw_text(data: TikzData, obj: Text) -> list[str]:
     bbox = obj.get_bbox_patch()
     converter = mpl.colors.ColorConverter()
 
-    scaling = _text_scaling(data, obj, is_figure_label=placement is not None)
+    if placement is not None and placement[0] == "south":
+        scaling = size / data.font_size
+    else:
+        scaling = _text_scaling(data, obj, is_figure_label=placement is not None)
     if scaling != 1.0:
         properties.append(f"scale={scaling:{ff}}")
 
@@ -301,19 +304,33 @@ def _figure_label_placement(obj: Text) -> tuple[str, str, tuple[int, int]] | Non
     fig = obj.figure
     if fig is None:
         return None
+    nearly_zero = 1e-9
     for attr, (default, bbox_side, node_anchor, direction) in _FIGURE_LABELS.items():
         if obj is not getattr(fig, attr, None):
             continue
         pos = obj.get_position()
         # `_autopos` is set by mpl when x/y were not given (layout engines may
         # then move the text), so fall back to comparing with the defaults.
-        nearly_zero = 1e-9
         at_default = getattr(obj, "_autopos", False) or all(
             abs(a - b) < nearly_zero for a, b in zip(pos, default, strict=True)
         )
         if not at_default:
             return None  # user chose a custom position: keep existing behavior
         return bbox_side, node_anchor, direction
+    # A centered caption in the bottom figure margin belongs below all axes,
+    # not at a fraction of the exported plot's (different) bounding box.
+    x, y = obj.get_position()
+    if (
+        obj in fig.texts
+        and obj.get_transform() == fig.transFigure
+        and obj.get_horizontalalignment() == "center"
+        and obj.get_verticalalignment() == "bottom"
+        and abs(x - 0.5) < nearly_zero
+        and 0 <= y <= 0.05  # noqa: PLR2004
+        and fig.axes
+        and y < min(ax.get_position().y0 for ax in fig.axes)
+    ):
+        return "south", "north", (0, -1)
     return None
 
 
