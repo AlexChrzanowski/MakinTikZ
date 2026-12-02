@@ -190,12 +190,13 @@ def get_tikz_code(  # noqa: PLR0913
     :param table_row_sep: Row separator for table data. Default is ```"\\n"```.
     :type table_row_sep: str
 
-    :param legend_title_hspace:
-        :type legend_title_hspace: str
+    :param legend_title_hspace: Sets extra horizontal space in front of legend
+                                title. Default is ```"-.6cm"```.
+    :type legend_title_hspace: str
 
     :param power_limits: Sets boundaries for plain notation, if using style='sci'.
-                         Format as [lower, upper].
-        :type power_limits: list[int]
+                         Format as ```[lower, upper]```.
+    :type power_limits: list[int]
 
     :param flavor: TeX flavor of the output code.
                    Supported are ``"latex"`` and``"context"``.
