@@ -85,6 +85,8 @@ def _get_legend_style(data: TikzData, obj: Legend) -> list[str]:
         legend_style.insert(0, f"fill opacity={alpha}")
 
     _legend_position_anchor(data, obj, legend_style)
+    if obj.get_frame_on() and frame.get_linewidth() != 1.0:
+        legend_style.append(f"line width={frame.get_linewidth():{data.float_format}}pt")
     _legend_edgecolor(data, obj, legend_style)
     _legend_facecolor(data, obj, legend_style)
 
