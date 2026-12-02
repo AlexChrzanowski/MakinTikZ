@@ -1539,6 +1539,15 @@ def _find_associated_colorbar(obj: Axes) -> Colorbar | None:
             # if fetch was successful, cbar contains
             # (reference to colorbar, reference to axis containing colorbar)
             return cbar
+    # A standalone ScalarMappable need not be an artist on the parent axes.
+    # Matplotlib records the parent on the colorbar axes in this case.
+    if obj.figure is not None:
+        for ax in obj.figure.axes:
+            info = getattr(ax, "_colorbar_info", {})
+            if info.get("parents") == [obj]:
+                cbar = getattr(ax, "_colorbar", None)
+                if isinstance(cbar, Colorbar):
+                    return cbar
     return None
 
 
