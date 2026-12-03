@@ -250,12 +250,18 @@ def _marker(
     _marker_options(data, marker_data, addplot_options)
 
 
-def _marker_size(data: TikzData, obj: Line2D, addplot_options: list[str]) -> None:
+def _marker_size(
+    data: TikzData,
+    obj: Line2D,
+    addplot_options: list[str],
+) -> None:
     mark_size = obj.get_markersize()
     if mark_size:
         ff = data.float_format
-        # setting half size because pgfplots counts the radius/half-width
-        pgf_size = 0.5 * mark_size
+        # Only scale down Matplotlib's '.' point marker; keep existing 0.5x scaling for others
+        is_dot = obj.get_marker() == "."
+        scale = 0.25 if is_dot else 0.5
+        pgf_size = scale * mark_size
         addplot_options.append(f"mark size={pgf_size:{ff}}")
 
 
