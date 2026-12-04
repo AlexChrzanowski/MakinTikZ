@@ -75,7 +75,7 @@ def _bar_depth_order(
     near = np.maximum(a, b)
     far = np.minimum(a, b)
     active = direction != 0
-    order: TopologicalSorter[int] = TopologicalSorter()
+    order = TopologicalSorter(dict[int, list[int]]())
     for i in range(len(lower)):
         order.add(i)
         for j in range(i):
