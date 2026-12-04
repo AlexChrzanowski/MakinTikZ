@@ -27,6 +27,9 @@ if TYPE_CHECKING:
 MIN_EXTERN_LENGTH = 3
 DOT_TOLERANCE = 1e-12  # To deal with floating point calculation errors
 SYMMETRY_TOLERANCE = 1e-6  # To deal with floating point calculation errors
+SEGMENT_ARRAY_NDIM = 3  # (num_segments, endpoints_per_segment, spatial_coords)
+ENDPOINTS_PER_SEGMENT = 2  # Each quiver line segment connects exactly 2 points
+COORDS_3D = 3  # (x, y, z) coordinates per endpoint
 
 
 @dataclass
@@ -446,11 +449,38 @@ def get_scale_units_conversion(data: TikzData, obj: Quiver, scale_units: str | N
 
 def is_3d_quiver(obj: object) -> TypeGuard[LineCollection]:
     """Return True if obj is a Line3DCollection representing a 3D quiver plot."""
-    return (
+    if not (
         isinstance(obj, Line3DCollection)
         and getattr(obj.axes, "name", None) == "3d"
         and hasattr(obj, "_segments3d")
-    )
+    ):
+        return False
+
+    raw_segments = obj._segments3d  # noqa: SLF001
+    if len(raw_segments) == 0:
+        return False
+
+    # Every segment in a 3D quiver has shape (2, 3); wireframes have >2 points per polyline
+    # (or ragged lengths when rstride != cstride).
+    try:
+        segments = np.asarray(raw_segments, dtype=np.float64)
+    except ValueError:
+        return False
+
+    if (
+        segments.ndim != SEGMENT_ARRAY_NDIM
+        or segments.shape[1] != ENDPOINTS_PER_SEGMENT
+        or segments.shape[2] != COORDS_3D
+    ):
+        return False
+
+    # If the user plotted with arrow_length_ratio > 0 (default 0.3), verify the barbs:
+    # (Note: if arrow_length_ratio == 0, Matplotlib only emits N shaft segments with no barbs)
+    cdata = obj.get_array()
+    if cdata is not None and len(cdata) == len(segments):
+        return True
+
+    return _has_3d_quiver_arrowheads(segments)
 
 
 def _has_3d_quiver_arrowheads(segments: np.ndarray) -> bool:
