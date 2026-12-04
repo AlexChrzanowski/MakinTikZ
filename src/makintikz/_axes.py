@@ -11,7 +11,7 @@ import numpy as np
 from matplotlib.axes import Subplot
 from matplotlib.colorbar import Colorbar
 from matplotlib.colors import Colormap, LinearSegmentedColormap, ListedColormap
-from matplotlib.ticker import ScalarFormatter
+from matplotlib.ticker import FormatStrFormatter, ScalarFormatter
 from mpl_toolkits.axes_grid1.mpl_axes import Axes as AxesGrid
 from mpl_toolkits.mplot3d.axes3d import Axes3D
 
@@ -1086,6 +1086,17 @@ def _get_tick_position(obj: Axes, x_or_y: str) -> tuple[str | None, str | None]:
     major_ticks_position = None
     if not major_ticks_visible:
         position_string = f"{x_or_y}majorticks=false"
+    elif not major_ticks_bottom_show_all and not major_ticks_top_show_all:
+        major_tick_labels = (
+            obj.xaxis.get_majorticklabels() if x_or_y == "x" else obj.yaxis.get_majorticklabels()
+        )
+
+        has_visible_labels = any(label.get_visible() for label in major_tick_labels)
+
+        if has_visible_labels:
+            position_string = f"{x_or_y}tick style={{draw=none}}"
+        else:
+            position_string = f"{x_or_y}majorticks=false"
     elif major_ticks_bottom_show_all and major_ticks_top_show_all:
         major_ticks_position = "both"
     elif major_ticks_bottom_show_all:
@@ -1156,7 +1167,7 @@ def _get_ticks(
 
 
 def _uses_plain_scalar_tick_format(obj: Axes, x_or_y_or_z: str) -> bool:
-    """Return True when ticklabel_format(style='plain') is active on this axis."""
+    """Return True when explicit Matplotlib tick labels must be preserved."""
     axis = (
         obj.xaxis
         if x_or_y_or_z == "x"
@@ -1166,10 +1177,16 @@ def _uses_plain_scalar_tick_format(obj: Axes, x_or_y_or_z: str) -> bool:
     )
 
     formatter = axis.get_major_formatter()
-    if not isinstance(formatter, ScalarFormatter):
-        return False
+
+    # Explicit printf-style formatting, e.g. FormatStrFormatter("%.3f").
+    if isinstance(formatter, FormatStrFormatter):
+        return True
+
     # matplotlib ticklabel_format(style="plain") sets _scientific=False.
-    return not bool(getattr(formatter, "_scientific", True))
+    if isinstance(formatter, ScalarFormatter):
+        return not bool(getattr(formatter, "_scientific", True))
+
+    return False
 
 
 def _is_label_required(ticks: list | np.ndarray, ticklabels: list) -> bool:
