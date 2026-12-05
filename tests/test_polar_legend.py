@@ -10,7 +10,6 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
-from matplotlib.projections.polar import PolarAxes
 
 from .helpers import assert_equality
 
@@ -19,9 +18,7 @@ mpl.use("Agg")
 
 def plot() -> Figure:
     fig = plt.figure()
-
-    fig, ax = plt.subplots(subplot_kw={"projection": "polar"}, facecolor="lightgoldenrodyellow")
-    assert isinstance(ax, PolarAxes)
+    ax = fig.add_subplot(projection="polar", facecolor="lightgoldenrodyellow")
 
     r = np.linspace(0, 3, 301)
     theta = 2 * np.pi * r
