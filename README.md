@@ -132,7 +132,7 @@ Tweaking the plot is straightforward and can be done as part of your TeX work fl
 great examples of how to make your plot look even better.
 
 Of course, not all figures produced by matplotlib can be converted without error.
-Notably, [3D plots don't work](https://github.com/matplotlib/matplotlib/issues/7243).
+Notably, 3D support is currently limited to scatter and line plots.
 
 
 ## Installation
@@ -283,6 +283,12 @@ to install.
 
 * ##### ```table_row_sep``` : <em>string, optional</em>
      >Sets the row separator for table data. Default is ```"\\n"```.
+
+* ##### ```legend_title_hspace``` : <em>string, optional</em>
+     >Sets extra horizontal space in front of the legend's title. Default is ```"-.6cm"```.
+
+* ##### ```power_limits``` : <em>list of integers, optional</em>
+     >Sets boundaries for plain notation, if using style=```"sci"```. Format as ```[lower, upper]```.
 
 * ##### ```flavor``` : <em>string, optional</em>
      >Indicates the TeX flavor of the output code. Supports ```"latex"``` and ```"context"```. Default is ```"latex"```.
