@@ -704,6 +704,12 @@ class MyAxes:
         force_x_ticklabels = _uses_plain_scalar_tick_format(self.obj, "x")
         force_y_ticklabels = _uses_plain_scalar_tick_format(self.obj, "y")
 
+        # Automatic 3D tick labels depend on the rendered view; preserve
+        # PGFPlots' existing formatting unless an explicit formatter is used.
+        if self.data.strict and not self.is_3d and not self.is_polar:
+            force_x_ticklabels |= _has_decimal_padding(self.obj.get_xticklabels())
+            force_y_ticklabels |= _has_decimal_padding(self.obj.get_yticklabels())
+
         powlimits = _get_powerlimits(self.obj)
         self.data.power_limits = powlimits
 
@@ -1228,6 +1234,14 @@ def _uses_plain_scalar_tick_format(obj: Axes, x_or_y_or_z: str) -> bool:
         return not bool(getattr(formatter, "_scientific", True))
 
     return False
+
+
+def _has_decimal_padding(ticklabels: list) -> bool:
+    """Detect displayed trailing decimal zeros without inferring precision."""
+    return any(
+        re.fullmatch(r"[+-]?\d+\.\d*0", label.get_text().replace("\N{MINUS SIGN}", "-"))
+        for label in ticklabels
+    )
 
 
 def _is_label_required(ticks: list | np.ndarray, ticklabels: list) -> bool:
