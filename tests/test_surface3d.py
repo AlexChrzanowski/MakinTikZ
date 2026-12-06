@@ -65,3 +65,33 @@ def test_surface3d_missing_values() -> None:
     assert "fill opacity=0.5" in code
     assert "(0, 0," not in code
     assert "(2, 2, 4)" in code
+
+
+def test_surface3d_and_bar3d_dispatch() -> None:
+    """Six surface faces are not a cuboid, even on a mixed 3D axis."""
+    x, y = np.meshgrid(np.arange(4), np.arange(3))
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.plot_surface(x, y, x + y, color="red", shade=False)
+        ax.bar3d([5], [5], [0], 1, 1, 2, color="blue", shade=False)
+        code = makintikz.get_tikz_code(figure=fig)
+        expected_plots = 2
+        assert code.count(r"\addplot3") == expected_plots
+        assert "patch type=polygon" in code
+        assert "patch type=rectangle, fill=blue" in code
+        assert "z buffer=none" in code
+    finally:
+        plt.close(fig)
+
+
+def test_surface3d_does_not_replace_zero_height_bars() -> None:
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.bar3d([0, 2], [0, 0], [0, 0], 1, 1, [0, 2], color="blue", shade=False)
+        code = makintikz.get_tikz_code(figure=fig)
+        assert "patch type=rectangle, fill=blue" in code
+        assert "patch type=polygon" not in code
+    finally:
+        plt.close(fig)

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from . import _color
+from . import _bar3d, _color
 
 if TYPE_CHECKING:
     from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
@@ -108,6 +108,18 @@ def _surface_polygons(obj: Poly3DCollection) -> list[np.ndarray]:
         np.asarray(vertices[:3, segment].T, dtype=float)
         for segment in getattr(obj, "_segslices", [])
     ]
+
+
+def draw_poly3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
+    """Dispatch prisms to the bar exporter and other polygons to surfaces."""
+    polygons = _surface_polygons(obj)
+    if (
+        polygons
+        and all(points.shape == (4, 3) for points in polygons)
+        and _bar3d.is_bar_faces(np.asarray(polygons))
+    ):
+        return _bar3d.draw_bar3d(data, obj)
+    return draw_surface3d(data, obj)
 
 
 def draw_surface3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
