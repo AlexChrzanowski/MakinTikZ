@@ -28,7 +28,10 @@ def test_annotation_coordinate_systems(
             arrowprops={"arrowstyle": "->"},
         )
         code = makintikz.get_tikz_code(figure=fig)
-        assert f"{label} -- {target}" in code
+        assert f"(makintikzannotation) -- {target}" in code
+        assert code.index("name=makintikzannotation") < code.index(
+            f"(makintikzannotation) -- {target}"
+        )
         assert f"{label} node" in code
     finally:
         plt.close(fig)

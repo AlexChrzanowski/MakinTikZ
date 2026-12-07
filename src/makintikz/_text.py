@@ -77,6 +77,8 @@ def _text_style(obj: Text) -> list[str]:
     fontstyle = obj.get_fontstyle()
     if fontstyle == "italic":
         style.append("\\itshape")
+    elif fontstyle == "oblique":
+        style.append("\\slshape")
     elif fontstyle != "normal":
         msg = f"Object style '{fontstyle}' not implemented."
         raise NotImplementedError(msg)
@@ -144,7 +146,12 @@ def draw_text(data: TikzData, obj: Text) -> list[str]:
 
     props = ",\n  ".join(properties)
     text = " ".join([*style, text])
-    content.append(f"\\draw {tikz_pos} node[\n  {props}\n]{{{text}}};\n")
+    if isinstance(obj, Annotation) and content and "(makintikzannotation)" in content[-1]:
+        content.insert(
+            0, f"\\draw {tikz_pos} node[\n  {props},\n  name=makintikzannotation\n]{{{text}}};\n"
+        )
+    else:
+        content.append(f"\\draw {tikz_pos} node[\n  {props}\n]{{{text}}};\n")
     return content
 
 
@@ -182,7 +189,13 @@ def _transform_positioning(horizontal_alignment: str, vertical_aligment: str) ->
         return ""
 
     ha_mpl_to_tikz = {"right": "east", "left": "west", "center": ""}
-    va_mpl_to_tikz = {"top": "north", "bottom": "south", "center": "", "baseline": "base"}
+    va_mpl_to_tikz = {
+        "top": "north",
+        "bottom": "south",
+        "center": "",
+        "baseline": "base",
+        "center_baseline": "mid",
+    }
     anchor = " ".join(
         [va_mpl_to_tikz[vertical_aligment], ha_mpl_to_tikz[horizontal_alignment]]
     ).strip()
@@ -285,7 +298,14 @@ def _annotation(data: TikzData, obj: Annotation, content: list[str]) -> str | tu
 
     if obj.arrow_patch:
         style = ",".join(_get_arrow_style(data, obj.arrow_patch))
-        the_arrow = f"\\draw[{style}] {text_pos} -- {xy_pos};\n"
+        # For independent coordinate systems, attach the arrow to the node
+        # boundary rather than the text's alignment point.
+        arrow_start = (
+            "(makintikzannotation)"
+            if "axes fraction" in (ann_xycoords, ann_textcoords)
+            else text_pos
+        )
+        the_arrow = f"\\draw[{style}] {arrow_start} -- {xy_pos};\n"
         content.append(the_arrow)
     return text_pos
 
@@ -358,16 +378,16 @@ def _bbox_style(
 ) -> None:
     if isinstance(bbox_style, BoxStyle.Round):
         properties.append("rounded corners")
-    elif isinstance(bbox_style, BoxStyle.RArrow):
-        data.tikz_libs.add("shapes.arrows")
-        properties.append("single arrow")
-    elif isinstance(bbox_style, BoxStyle.LArrow):
+    elif type(bbox_style) is BoxStyle.LArrow:
         data.tikz_libs.add("shapes.arrows")
         properties.append("single arrow")
         properties.append("shape border rotate=180")
-    elif isinstance(bbox_style, BoxStyle.DArrow):
+    elif type(bbox_style) is BoxStyle.DArrow:
         data.tikz_libs.add("shapes.arrows")
         properties.append("double arrow")
+    elif type(bbox_style) is BoxStyle.RArrow:
+        data.tikz_libs.add("shapes.arrows")
+        properties.append("single arrow")
     elif isinstance(bbox_style, BoxStyle.Circle):
         properties.append("circle")
     elif isinstance(bbox_style, BoxStyle.Roundtooth):
