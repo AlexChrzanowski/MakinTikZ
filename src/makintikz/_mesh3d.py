@@ -118,7 +118,11 @@ def draw_poly3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
         and all(points.shape == (4, 3) for points in polygons)
         and _bar3d.is_bar_faces(np.asarray(polygons))
     ):
-        return _bar3d.draw_bar3d(data, obj)
+        obj.update_scalarmappable()
+        colors = np.asarray(getattr(obj, "_facecolor3d", []))
+        if len(colors) and np.allclose(colors, colors[0]):
+            return _bar3d.draw_bar3d(data, obj)
+        # Shaded or individually colored bars need per-face colors.
     return draw_surface3d(data, obj)
 
 
@@ -186,4 +190,9 @@ def _surface_style(data: TikzData, obj: Poly3DCollection, faces: list, options: 
         options[options.index("draw=none")] = f"draw={edge_color}"
         options.append(f"line width={widths[0]:{ff}}pt")
         if rgba[-1] != 1:
-            options.append(f"draw opacity={rgba[-1]:{ff}}")
+            fill_opacity = f"fill opacity={rgba[-1]:{ff}}"
+            if obj.get_alpha() == rgba[-1] and fill_opacity in options:
+                # A collection-wide alpha affects both fill and stroke.
+                options[options.index(fill_opacity)] = f"opacity={rgba[-1]:{ff}}"
+            else:
+                options.append(f"draw opacity={rgba[-1]:{ff}}")

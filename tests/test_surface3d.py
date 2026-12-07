@@ -95,3 +95,29 @@ def test_surface3d_does_not_replace_zero_height_bars() -> None:
         assert "patch type=polygon" not in code
     finally:
         plt.close(fig)
+
+
+def test_shaded_negative_and_zero_height_bars() -> None:
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.bar3d([0, 2, 4], [0, 0, 0], [0, 0, 0], [1, -1, 1], 1, [0, -2, 3])
+        code = makintikz.get_tikz_code(figure=fig)
+        assert r"\addplot3" in code
+        assert "(5, 1, 3)" in code
+        assert "(1, 1, -2)" in code
+    finally:
+        plt.close(fig)
+
+
+def test_surface_global_alpha_with_edges() -> None:
+    x, y = np.meshgrid(np.arange(3), np.arange(3))
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.plot_surface(x, y, x + y, alpha=0.55, edgecolor="blue")
+        code = makintikz.get_tikz_code(figure=fig)
+        assert "opacity=0.55" in code
+        assert "draw opacity=0.55" not in code
+    finally:
+        plt.close(fig)
