@@ -1,0 +1,966 @@
+\begin{tikzpicture}
+
+\definecolor{darkgray176}{RGB}{176,176,176}
+\definecolor{gray}{RGB}{128,128,128}
+
+\begin{groupplot}[group style={group size=2 by 4}]
+\nextgroupplot[
+scaled x ticks=manual:{}{\pgfmathparse{#1}},
+tick align=outside,
+tick pos=left,
+title={Layer 1.c},
+x grid style={darkgray176},
+xmin=0.55, xmax=10.45,
+xtick style={color=black},
+xticklabels={},
+y grid style={darkgray176},
+ymin=0.037385435, ymax=0.94560317,
+ytick style={color=black}
+]
+\path [draw=black, line width=3pt]
+(axis cs:1,0.57729383)
+--(axis cs:1,0.75145343);
+
+\path [draw=black, line width=3pt]
+(axis cs:2,0.32065056)
+--(axis cs:2,0.60600356);
+
+\path [draw=black, line width=3pt]
+(axis cs:3,0.60077224)
+--(axis cs:3,0.82954526);
+
+\path [draw=black, line width=3pt]
+(axis cs:4,0.48614466)
+--(axis cs:4,0.75069698);
+
+\path [draw=black, line width=3pt]
+(axis cs:5,0.16216499)
+--(axis cs:5,0.35084783);
+
+\path [draw=black, line width=3pt]
+(axis cs:6,0.71264954)
+--(axis cs:6,0.85809728);
+
+\path [draw=black, line width=3pt]
+(axis cs:7,0.55122534)
+--(axis cs:7,0.7621423);
+
+\path [draw=black, line width=3pt]
+(axis cs:8,0.61525686)
+--(axis cs:8,0.72802031);
+
+\path [draw=black, line width=3pt]
+(axis cs:9,0.14410506)
+--(axis cs:9,0.4096313);
+
+\path [draw=black, line width=3pt]
+(axis cs:10,0.35706512)
+--(axis cs:10,0.583398);
+
+\path [draw=gray, line width=1pt]
+(axis cs:1,0.48856486)
+--(axis cs:1,0.83884984);
+
+\path [draw=gray, line width=1pt]
+(axis cs:2,0.32787447)
+--(axis cs:2,0.66007804);
+
+\path [draw=gray, line width=1pt]
+(axis cs:3,0.51808895)
+--(axis cs:3,0.84774129);
+
+\path [draw=gray, line width=1pt]
+(axis cs:4,0.42910871)
+--(axis cs:4,0.75546679);
+
+\path [draw=gray, line width=1pt]
+(axis cs:5,0.078668059)
+--(axis cs:5,0.40346199);
+
+\path [draw=gray, line width=1pt]
+(axis cs:6,0.66590954)
+--(axis cs:6,0.90432055);
+
+\path [draw=gray, line width=1pt]
+(axis cs:7,0.51001172)
+--(axis cs:7,0.76967597);
+
+\path [draw=gray, line width=1pt]
+(axis cs:8,0.56725821)
+--(axis cs:8,0.81920908);
+
+\path [draw=gray, line width=1pt]
+(axis cs:9,0.16143923)
+--(axis cs:9,0.39955911);
+
+\path [draw=gray, line width=1pt]
+(axis cs:10,0.30192667)
+--(axis cs:10,0.63721296);
+
+\addplot [line width=3pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.66437363
+2 0.46332706
+3 0.71515875
+4 0.61842082
+5 0.25650641
+6 0.78537341
+7 0.65668382
+8 0.67163858
+9 0.27686818
+10 0.47023156
+};
+\addplot [line width=1pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.66437363
+2 0.46332706
+3 0.71515875
+4 0.61842082
+5 0.25650641
+6 0.78537341
+7 0.65668382
+8 0.67163858
+9 0.27686818
+10 0.47023156
+};
+
+\nextgroupplot[
+scaled x ticks=manual:{}{\pgfmathparse{#1}},
+tick align=outside,
+tick pos=left,
+title={Layer 1.c, length},
+x grid style={darkgray176},
+xmin=0.55, xmax=10.45,
+xtick style={color=black},
+xticklabels={},
+y grid style={darkgray176},
+ymin=0.10516575, ymax=0.87547378,
+ytick style={color=black}
+]
+\path [draw=black, line width=3pt]
+(axis cs:1,0.39230033)
+--(axis cs:1,0.53228197);
+
+\path [draw=black, line width=3pt]
+(axis cs:2,0.64887069)
+--(axis cs:2,0.75034314);
+
+\path [draw=black, line width=3pt]
+(axis cs:3,0.49146662)
+--(axis cs:3,0.7488515);
+
+\path [draw=black, line width=3pt]
+(axis cs:4,0.2709349)
+--(axis cs:4,0.50390507);
+
+\path [draw=black, line width=3pt]
+(axis cs:5,0.57883934)
+--(axis cs:5,0.81987242);
+
+\path [draw=black, line width=3pt]
+(axis cs:6,0.55478571)
+--(axis cs:6,0.81093152);
+
+\path [draw=black, line width=3pt]
+(axis cs:7,0.33659545)
+--(axis cs:7,0.5283786);
+
+\path [draw=black, line width=3pt]
+(axis cs:8,0.26612274)
+--(axis cs:8,0.47987098);
+
+\path [draw=black, line width=3pt]
+(axis cs:9,0.5455176)
+--(axis cs:9,0.673477);
+
+\path [draw=black, line width=3pt]
+(axis cs:10,0.22239848)
+--(axis cs:10,0.3453045);
+
+\path [draw=gray, line width=1pt]
+(axis cs:1,0.29545086)
+--(axis cs:1,0.58374962);
+
+\path [draw=gray, line width=1pt]
+(axis cs:2,0.5524973)
+--(axis cs:2,0.84045978);
+
+\path [draw=gray, line width=1pt]
+(axis cs:3,0.46363545)
+--(axis cs:3,0.80549937);
+
+\path [draw=gray, line width=1pt]
+(axis cs:4,0.2109201)
+--(axis cs:4,0.51081393);
+
+\path [draw=gray, line width=1pt]
+(axis cs:5,0.53588405)
+--(axis cs:5,0.80518616);
+
+\path [draw=gray, line width=1pt]
+(axis cs:6,0.52750067)
+--(axis cs:6,0.810997);
+
+\path [draw=gray, line width=1pt]
+(axis cs:7,0.27656631)
+--(axis cs:7,0.5618464);
+
+\path [draw=gray, line width=1pt]
+(axis cs:8,0.24260185)
+--(axis cs:8,0.53918851);
+
+\path [draw=gray, line width=1pt]
+(axis cs:9,0.50641552)
+--(axis cs:9,0.76520052);
+
+\path [draw=gray, line width=1pt]
+(axis cs:10,0.14017975)
+--(axis cs:10,0.46224131);
+
+\addplot [line width=3pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.46229115
+2 0.69960692
+3 0.62015906
+4 0.38741998
+5 0.69935588
+6 0.68285861
+7 0.43248703
+8 0.37299686
+9 0.6094973
+10 0.28385149
+};
+\addplot [line width=1pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.46229115
+2 0.69960692
+3 0.62015906
+4 0.38741998
+5 0.69935588
+6 0.68285861
+7 0.43248703
+8 0.37299686
+9 0.6094973
+10 0.28385149
+};
+
+\nextgroupplot[
+scaled x ticks=manual:{}{\pgfmathparse{#1}},
+tick align=outside,
+tick pos=left,
+title={Layer 1.h},
+x grid style={darkgray176},
+xmin=0.55, xmax=10.45,
+xtick style={color=black},
+xticklabels={},
+y grid style={darkgray176},
+ymin=-0.0034106335, ymax=0.85817068,
+ytick style={color=black}
+]
+\path [draw=black, line width=3pt]
+(axis cs:1,0.53335691)
+--(axis cs:1,0.66381933);
+
+\path [draw=black, line width=3pt]
+(axis cs:2,0.32420008)
+--(axis cs:2,0.56346415);
+
+\path [draw=black, line width=3pt]
+(axis cs:3,0.5937966)
+--(axis cs:3,0.78302786);
+
+\path [draw=black, line width=3pt]
+(axis cs:4,0.21208163)
+--(axis cs:4,0.38828587);
+
+\path [draw=black, line width=3pt]
+(axis cs:5,0.13347603)
+--(axis cs:5,0.29377845);
+
+\path [draw=black, line width=3pt]
+(axis cs:6,0.14100046)
+--(axis cs:6,0.36705698);
+
+\path [draw=black, line width=3pt]
+(axis cs:7,0.54723435)
+--(axis cs:7,0.71959687);
+
+\path [draw=black, line width=3pt]
+(axis cs:8,0.41836135)
+--(axis cs:8,0.53589133);
+
+\path [draw=black, line width=3pt]
+(axis cs:9,0.23496248)
+--(axis cs:9,0.35856366);
+
+\path [draw=black, line width=3pt]
+(axis cs:10,0.3544371)
+--(axis cs:10,0.64681663);
+
+\path [draw=gray, line width=1pt]
+(axis cs:1,0.40773006)
+--(axis cs:1,0.74416575);
+
+\path [draw=gray, line width=1pt]
+(axis cs:2,0.2738614)
+--(axis cs:2,0.56406845);
+
+\path [draw=gray, line width=1pt]
+(axis cs:3,0.56182523)
+--(axis cs:3,0.81900789);
+
+\path [draw=gray, line width=1pt]
+(axis cs:4,0.10326611)
+--(axis cs:4,0.45810571);
+
+\path [draw=gray, line width=1pt]
+(axis cs:5,0.035752153)
+--(axis cs:5,0.33130452);
+
+\path [draw=gray, line width=1pt]
+(axis cs:6,0.082339698)
+--(axis cs:6,0.43969014);
+
+\path [draw=gray, line width=1pt]
+(axis cs:7,0.48847946)
+--(axis cs:7,0.80926756);
+
+\path [draw=gray, line width=1pt]
+(axis cs:8,0.34990218)
+--(axis cs:8,0.64907263);
+
+\path [draw=gray, line width=1pt]
+(axis cs:9,0.18712397)
+--(axis cs:9,0.43997237);
+
+\path [draw=gray, line width=1pt]
+(axis cs:10,0.31036663)
+--(axis cs:10,0.66335775);
+
+\addplot [line width=3pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.59858812
+2 0.44383212
+3 0.68841223
+4 0.30018375
+5 0.21362724
+6 0.25402872
+7 0.63341561
+8 0.47712634
+9 0.29676307
+10 0.50062687
+};
+\addplot [line width=1pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.59858812
+2 0.44383212
+3 0.68841223
+4 0.30018375
+5 0.21362724
+6 0.25402872
+7 0.63341561
+8 0.47712634
+9 0.29676307
+10 0.50062687
+};
+
+\nextgroupplot[
+scaled x ticks=manual:{}{\pgfmathparse{#1}},
+tick align=outside,
+tick pos=left,
+title={Layer 1.h, length},
+x grid style={darkgray176},
+xmin=0.55, xmax=10.45,
+xtick style={color=black},
+xticklabels={},
+y grid style={darkgray176},
+ymin=0.020751943, ymax=0.81565604,
+ytick style={color=black}
+]
+\path [draw=black, line width=3pt]
+(axis cs:1,0.48339948)
+--(axis cs:1,0.61751808);
+
+\path [draw=black, line width=3pt]
+(axis cs:2,0.44739595)
+--(axis cs:2,0.73241997);
+
+\path [draw=black, line width=3pt]
+(axis cs:3,0.14256048)
+--(axis cs:3,0.35877271);
+
+\path [draw=black, line width=3pt]
+(axis cs:4,0.36479746)
+--(axis cs:4,0.53417142);
+
+\path [draw=black, line width=3pt]
+(axis cs:5,0.11587696)
+--(axis cs:5,0.33406005);
+
+\path [draw=black, line width=3pt]
+(axis cs:6,0.4441141)
+--(axis cs:6,0.54867488);
+
+\path [draw=black, line width=3pt]
+(axis cs:7,0.25206081)
+--(axis cs:7,0.54377265);
+
+\path [draw=black, line width=3pt]
+(axis cs:8,0.18848417)
+--(axis cs:8,0.38494486);
+
+\path [draw=black, line width=3pt]
+(axis cs:9,0.13376826)
+--(axis cs:9,0.3903153);
+
+\path [draw=black, line width=3pt]
+(axis cs:10,0.49431374)
+--(axis cs:10,0.61085974);
+
+\path [draw=gray, line width=1pt]
+(axis cs:1,0.40179295)
+--(axis cs:1,0.73308797);
+
+\path [draw=gray, line width=1pt]
+(axis cs:2,0.44083726)
+--(axis cs:2,0.77952404);
+
+\path [draw=gray, line width=1pt]
+(axis cs:3,0.056883947)
+--(axis cs:3,0.3646915);
+
+\path [draw=gray, line width=1pt]
+(axis cs:4,0.29231164)
+--(axis cs:4,0.60488806);
+
+\path [draw=gray, line width=1pt]
+(axis cs:5,0.077619564)
+--(axis cs:5,0.33582608);
+
+\path [draw=gray, line width=1pt]
+(axis cs:6,0.36969693)
+--(axis cs:6,0.6636185);
+
+\path [draw=gray, line width=1pt]
+(axis cs:7,0.26475983)
+--(axis cs:7,0.52604011);
+
+\path [draw=gray, line width=1pt]
+(axis cs:8,0.13464727)
+--(axis cs:8,0.45265678);
+
+\path [draw=gray, line width=1pt]
+(axis cs:9,0.11815063)
+--(axis cs:9,0.43474124);
+
+\path [draw=gray, line width=1pt]
+(axis cs:10,0.45042554)
+--(axis cs:10,0.72945149);
+
+\addplot [line width=3pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.55045878
+2 0.58990796
+3 0.25066659
+4 0.44948444
+5 0.2249685
+6 0.49639449
+7 0.39791673
+8 0.28671451
+9 0.26204178
+10 0.55258674
+};
+\addplot [line width=1pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.55045878
+2 0.58990796
+3 0.25066659
+4 0.44948444
+5 0.2249685
+6 0.49639449
+7 0.39791673
+8 0.28671451
+9 0.26204178
+10 0.55258674
+};
+
+\nextgroupplot[
+scaled x ticks=manual:{}{\pgfmathparse{#1}},
+tick align=outside,
+tick pos=left,
+title={Layer 2.c},
+x grid style={darkgray176},
+xmin=0.55, xmax=10.45,
+xtick style={color=black},
+xticklabels={},
+y grid style={darkgray176},
+ymin=0.034204984, ymax=0.94413234,
+ytick style={color=black}
+]
+\path [draw=black, line width=3pt]
+(axis cs:1,0.18555278)
+--(axis cs:1,0.34373635);
+
+\path [draw=black, line width=3pt]
+(axis cs:2,0.64810139)
+--(axis cs:2,0.85111282);
+
+\path [draw=black, line width=3pt]
+(axis cs:3,0.26253189)
+--(axis cs:3,0.4137249);
+
+\path [draw=black, line width=3pt]
+(axis cs:4,0.078843177)
+--(axis cs:4,0.36605189);
+
+\path [draw=black, line width=3pt]
+(axis cs:5,0.4664507)
+--(axis cs:5,0.59937226);
+
+\path [draw=black, line width=3pt]
+(axis cs:6,0.36806231)
+--(axis cs:6,0.47704443);
+
+\path [draw=black, line width=3pt]
+(axis cs:7,0.60436414)
+--(axis cs:7,0.79138355);
+
+\path [draw=black, line width=3pt]
+(axis cs:8,0.53571333)
+--(axis cs:8,0.83418844);
+
+\path [draw=black, line width=3pt]
+(axis cs:9,0.25111561)
+--(axis cs:9,0.52945106);
+
+\path [draw=black, line width=3pt]
+(axis cs:10,0.64687884)
+--(axis cs:10,0.89660044);
+
+\path [draw=gray, line width=1pt]
+(axis cs:1,0.075565318)
+--(axis cs:1,0.45832588);
+
+\path [draw=gray, line width=1pt]
+(axis cs:2,0.56026244)
+--(axis cs:2,0.87370416);
+
+\path [draw=gray, line width=1pt]
+(axis cs:3,0.18624256)
+--(axis cs:3,0.45040419);
+
+\path [draw=gray, line width=1pt]
+(axis cs:4,0.090854629)
+--(axis cs:4,0.4055588);
+
+\path [draw=gray, line width=1pt]
+(axis cs:5,0.35571024)
+--(axis cs:5,0.64823991);
+
+\path [draw=gray, line width=1pt]
+(axis cs:6,0.25638724)
+--(axis cs:6,0.5404802);
+
+\path [draw=gray, line width=1pt]
+(axis cs:7,0.56050807)
+--(axis cs:7,0.85781213);
+
+\path [draw=gray, line width=1pt]
+(axis cs:8,0.57550422)
+--(axis cs:8,0.87240709);
+
+\path [draw=gray, line width=1pt]
+(axis cs:9,0.21560437)
+--(axis cs:9,0.5099268);
+
+\path [draw=gray, line width=1pt]
+(axis cs:10,0.64549359)
+--(axis cs:10,0.902772);
+
+\addplot [line width=3pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.26464457
+2 0.74960711
+3 0.33812839
+4 0.22244753
+5 0.53291148
+6 0.42255337
+7 0.69787385
+8 0.68495088
+9 0.39028334
+10 0.77173964
+};
+\addplot [line width=1pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.26464457
+2 0.74960711
+3 0.33812839
+4 0.22244753
+5 0.53291148
+6 0.42255337
+7 0.69787385
+8 0.68495088
+9 0.39028334
+10 0.77173964
+};
+
+\nextgroupplot[
+scaled x ticks=manual:{}{\pgfmathparse{#1}},
+tick align=outside,
+tick pos=left,
+title={Layer 2.c, length},
+x grid style={darkgray176},
+xmin=0.55, xmax=10.45,
+xtick style={color=black},
+xticklabels={},
+y grid style={darkgray176},
+ymin=0.037452643, ymax=0.96727179,
+ytick style={color=black}
+]
+\path [draw=black, line width=3pt]
+(axis cs:1,0.54701666)
+--(axis cs:1,0.78586915);
+
+\path [draw=black, line width=3pt]
+(axis cs:2,0.67498419)
+--(axis cs:2,0.89120752);
+
+\path [draw=black, line width=3pt]
+(axis cs:3,0.43046715)
+--(axis cs:3,0.57042228);
+
+\path [draw=black, line width=3pt]
+(axis cs:4,0.15592605)
+--(axis cs:4,0.41675095);
+
+\path [draw=black, line width=3pt]
+(axis cs:5,0.08682106)
+--(axis cs:5,0.32990249);
+
+\path [draw=black, line width=3pt]
+(axis cs:6,0.21389522)
+--(axis cs:6,0.46169202);
+
+\path [draw=black, line width=3pt]
+(axis cs:7,0.21598756)
+--(axis cs:7,0.34219911);
+
+\path [draw=black, line width=3pt]
+(axis cs:8,0.54421982)
+--(axis cs:8,0.66897058);
+
+\path [draw=black, line width=3pt]
+(axis cs:9,0.13034325)
+--(axis cs:9,0.41585576);
+
+\path [draw=black, line width=3pt]
+(axis cs:10,0.41404014)
+--(axis cs:10,0.59355578);
+
+\path [draw=gray, line width=1pt]
+(axis cs:1,0.53634803)
+--(axis cs:1,0.78047686);
+
+\path [draw=gray, line width=1pt]
+(axis cs:2,0.63423745)
+--(axis cs:2,0.92500729);
+
+\path [draw=gray, line width=1pt]
+(axis cs:3,0.33415829)
+--(axis cs:3,0.6970679);
+
+\path [draw=gray, line width=1pt]
+(axis cs:4,0.090776176)
+--(axis cs:4,0.44594276);
+
+\path [draw=gray, line width=1pt]
+(axis cs:5,0.07971715)
+--(axis cs:5,0.40166409);
+
+\path [draw=gray, line width=1pt]
+(axis cs:6,0.14531278)
+--(axis cs:6,0.51822971);
+
+\path [draw=gray, line width=1pt]
+(axis cs:7,0.17660738)
+--(axis cs:7,0.42583149);
+
+\path [draw=gray, line width=1pt]
+(axis cs:8,0.4510754)
+--(axis cs:8,0.78507155);
+
+\path [draw=gray, line width=1pt]
+(axis cs:9,0.10970199)
+--(axis cs:9,0.37488318);
+
+\path [draw=gray, line width=1pt]
+(axis cs:10,0.39320822)
+--(axis cs:10,0.61471236);
+
+\addplot [line width=3pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.6664429
+2 0.78309586
+3 0.50044471
+4 0.2863385
+5 0.20836177
+6 0.33779362
+7 0.27909333
+8 0.6065952
+9 0.2730995
+10 0.50379796
+};
+\addplot [line width=1pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.6664429
+2 0.78309586
+3 0.50044471
+4 0.2863385
+5 0.20836177
+6 0.33779362
+7 0.27909333
+8 0.6065952
+9 0.2730995
+10 0.50379796
+};
+
+\nextgroupplot[
+tick align=outside,
+tick pos=left,
+title={Layer 2.h},
+x grid style={darkgray176},
+xlabel={Iterations},
+xmin=0.55, xmax=10.45,
+xtick style={color=black},
+y grid style={darkgray176},
+ymin=0.17597821, ymax=0.89257919,
+ytick style={color=black}
+]
+\path [draw=black, line width=3pt]
+(axis cs:1,0.58246407)
+--(axis cs:1,0.81285027);
+
+\path [draw=black, line width=3pt]
+(axis cs:2,0.54134119)
+--(axis cs:2,0.81483932);
+
+\path [draw=black, line width=3pt]
+(axis cs:3,0.24419476)
+--(axis cs:3,0.43497413);
+
+\path [draw=black, line width=3pt]
+(axis cs:4,0.4436778)
+--(axis cs:4,0.59324571);
+
+\path [draw=black, line width=3pt]
+(axis cs:5,0.48994326)
+--(axis cs:5,0.63727573);
+
+\path [draw=black, line width=3pt]
+(axis cs:6,0.59604194)
+--(axis cs:6,0.8452448);
+
+\path [draw=black, line width=3pt]
+(axis cs:7,0.43020742)
+--(axis cs:7,0.69352117);
+
+\path [draw=black, line width=3pt]
+(axis cs:8,0.38701513)
+--(axis cs:8,0.50807075);
+
+\path [draw=black, line width=3pt]
+(axis cs:9,0.36785454)
+--(axis cs:9,0.48116631);
+
+\path [draw=black, line width=3pt]
+(axis cs:10,0.34608589)
+--(axis cs:10,0.56497262);
+
+\path [draw=gray, line width=1pt]
+(axis cs:1,0.58303984)
+--(axis cs:1,0.80319671);
+
+\path [draw=gray, line width=1pt]
+(axis cs:2,0.49562383)
+--(axis cs:2,0.7955544);
+
+\path [draw=gray, line width=1pt]
+(axis cs:3,0.20855098)
+--(axis cs:3,0.44492264);
+
+\path [draw=gray, line width=1pt]
+(axis cs:4,0.40407456)
+--(axis cs:4,0.67757614);
+
+\path [draw=gray, line width=1pt]
+(axis cs:5,0.37151245)
+--(axis cs:5,0.73168095);
+
+\path [draw=gray, line width=1pt]
+(axis cs:6,0.6040902)
+--(axis cs:6,0.86000642);
+
+\path [draw=gray, line width=1pt]
+(axis cs:7,0.43339229)
+--(axis cs:7,0.6936634);
+
+\path [draw=gray, line width=1pt]
+(axis cs:8,0.3321816)
+--(axis cs:8,0.59799557);
+
+\path [draw=gray, line width=1pt]
+(axis cs:9,0.31296142)
+--(axis cs:9,0.61201092);
+
+\path [draw=gray, line width=1pt]
+(axis cs:10,0.35341445)
+--(axis cs:10,0.64064241);
+
+\addplot [line width=3pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.69765717
+2 0.67809025
+3 0.33958445
+4 0.51846175
+5 0.56360949
+6 0.72064337
+7 0.56186429
+8 0.44754294
+9 0.42451043
+10 0.45552925
+};
+\addplot [line width=1pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.69765717
+2 0.67809025
+3 0.33958445
+4 0.51846175
+5 0.56360949
+6 0.72064337
+7 0.56186429
+8 0.44754294
+9 0.42451043
+10 0.45552925
+};
+
+\nextgroupplot[
+tick align=outside,
+tick pos=left,
+title={Layer 2.h, length},
+x grid style={darkgray176},
+xlabel={Iterations},
+xmin=0.55, xmax=10.45,
+xtick style={color=black},
+y grid style={darkgray176},
+ymin=0.01662573, ymax=0.71093851,
+ytick style={color=black}
+]
+\path [draw=black, line width=3pt]
+(axis cs:1,0.092739182)
+--(axis cs:1,0.35943089);
+
+\path [draw=black, line width=3pt]
+(axis cs:2,0.25370286)
+--(axis cs:2,0.36409523);
+
+\path [draw=black, line width=3pt]
+(axis cs:3,0.19956274)
+--(axis cs:3,0.48453111);
+
+\path [draw=black, line width=3pt]
+(axis cs:4,0.28972123)
+--(axis cs:4,0.40954386);
+
+\path [draw=black, line width=3pt]
+(axis cs:5,0.4083821)
+--(axis cs:5,0.67709709);
+
+\path [draw=black, line width=3pt]
+(axis cs:6,0.30949214)
+--(axis cs:6,0.59002277);
+
+\path [draw=black, line width=3pt]
+(axis cs:7,0.081595404)
+--(axis cs:7,0.37750954);
+
+\path [draw=black, line width=3pt]
+(axis cs:8,0.2939659)
+--(axis cs:8,0.55437107);
+
+\path [draw=black, line width=3pt]
+(axis cs:9,0.38630402)
+--(axis cs:9,0.64219952);
+
+\path [draw=black, line width=3pt]
+(axis cs:10,0.14675481)
+--(axis cs:10,0.37525147);
+
+\path [draw=gray, line width=1pt]
+(axis cs:1,0.048185402)
+--(axis cs:1,0.37387276);
+
+\path [draw=gray, line width=1pt]
+(axis cs:2,0.19544382)
+--(axis cs:2,0.45058798);
+
+\path [draw=gray, line width=1pt]
+(axis cs:3,0.18844012)
+--(axis cs:3,0.46530392);
+
+\path [draw=gray, line width=1pt]
+(axis cs:4,0.19821026)
+--(axis cs:4,0.48638373);
+
+\path [draw=gray, line width=1pt]
+(axis cs:5,0.35698238)
+--(axis cs:5,0.67937884);
+
+\path [draw=gray, line width=1pt]
+(axis cs:6,0.30347752)
+--(axis cs:6,0.58250701);
+
+\path [draw=gray, line width=1pt]
+(axis cs:7,0.091043522)
+--(axis cs:7,0.36749888);
+
+\path [draw=gray, line width=1pt]
+(axis cs:8,0.26021216)
+--(axis cs:8,0.59274282);
+
+\path [draw=gray, line width=1pt]
+(axis cs:9,0.38760544)
+--(axis cs:9,0.64393942);
+
+\path [draw=gray, line width=1pt]
+(axis cs:10,0.1470263)
+--(axis cs:10,0.45588893);
+
+\addplot [line width=3pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.22608504
+2 0.30889905
+3 0.34204692
+4 0.34963255
+5 0.54273959
+6 0.44975746
+7 0.22955247
+8 0.42416848
+9 0.51425177
+10 0.26100314
+};
+\addplot [line width=1pt, black, mark=*, mark size=1.5, mark options={solid}, only marks]
+table {%
+1 0.22608504
+2 0.30889905
+3 0.34204692
+4 0.34963255
+5 0.54273959
+6 0.44975746
+7 0.22955247
+8 0.42416848
+9 0.51425177
+10 0.26100314
+};
+\end{groupplot}
+
+\end{tikzpicture}
