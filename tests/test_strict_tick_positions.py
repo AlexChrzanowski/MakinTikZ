@@ -15,6 +15,10 @@ def test_tick_positions(*, strict: bool, side: str) -> None:
         if side == "right":
             ax.xaxis.tick_top()
             ax.yaxis.tick_right()
-        assert f"tick pos={side}" in makintikz.get_tikz_code(figure=fig, strict=strict)
+        code = makintikz.get_tikz_code(figure=fig, strict=strict)
+        assert f"tick pos={side}" in code
+        if strict and side == "right":
+            assert "xticklabel pos=upper" in code
+            assert "yticklabel pos=upper" in code
     finally:
         plt.close(fig)
