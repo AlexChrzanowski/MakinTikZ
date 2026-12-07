@@ -77,6 +77,8 @@ def _text_style(obj: Text) -> list[str]:
     fontstyle = obj.get_fontstyle()
     if fontstyle == "italic":
         style.append("\\itshape")
+    elif fontstyle == "oblique":
+        style.append("\\slshape")
     elif fontstyle != "normal":
         msg = f"Object style '{fontstyle}' not implemented."
         raise NotImplementedError(msg)
@@ -182,7 +184,13 @@ def _transform_positioning(horizontal_alignment: str, vertical_aligment: str) ->
         return ""
 
     ha_mpl_to_tikz = {"right": "east", "left": "west", "center": ""}
-    va_mpl_to_tikz = {"top": "north", "bottom": "south", "center": "", "baseline": "base"}
+    va_mpl_to_tikz = {
+        "top": "north",
+        "bottom": "south",
+        "center": "",
+        "baseline": "base",
+        "center_baseline": "mid",
+    }
     anchor = " ".join(
         [va_mpl_to_tikz[vertical_aligment], ha_mpl_to_tikz[horizontal_alignment]]
     ).strip()
@@ -354,16 +362,16 @@ def _bbox_style(
 ) -> None:
     if isinstance(bbox_style, BoxStyle.Round):
         properties.append("rounded corners")
-    elif isinstance(bbox_style, BoxStyle.RArrow):
-        data.tikz_libs.add("shapes.arrows")
-        properties.append("single arrow")
-    elif isinstance(bbox_style, BoxStyle.LArrow):
+    elif type(bbox_style) is BoxStyle.LArrow:
         data.tikz_libs.add("shapes.arrows")
         properties.append("single arrow")
         properties.append("shape border rotate=180")
-    elif isinstance(bbox_style, BoxStyle.DArrow):
+    elif type(bbox_style) is BoxStyle.DArrow:
         data.tikz_libs.add("shapes.arrows")
         properties.append("double arrow")
+    elif type(bbox_style) is BoxStyle.RArrow:
+        data.tikz_libs.add("shapes.arrows")
+        properties.append("single arrow")
     elif isinstance(bbox_style, BoxStyle.Circle):
         properties.append("circle")
     elif isinstance(bbox_style, BoxStyle.Roundtooth):

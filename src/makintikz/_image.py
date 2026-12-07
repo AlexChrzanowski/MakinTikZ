@@ -96,9 +96,15 @@ def draw_image(data: TikzData, obj: AxesImage) -> list[str]:
         clip_command = _path.convert_clip_path(data, clip_path)
         content.append(clip_command)
 
+    # Preserve scalar artist opacity independently of pixel alpha.
+    alpha = obj.get_alpha()
+    options = "forget plot"
+    if isinstance(alpha, (float, int)) and alpha != 1:
+        options += f", opacity={alpha:{ff}}"
+
     # Add the image plot command
     content.append(
-        "\\addplot [forget plot] graphics [includegraphics cmd=\\pgfimage,"
+        f"\\addplot [{options}] graphics [includegraphics cmd=\\pgfimage,"
         f"xmin={extent[0]:{ff}}, xmax={extent[1]:{ff}}, "
         f"ymin={extent[2]:{ff}}, ymax={extent[3]:{ff}}] {{{posix_filepath}}};\n"
     )
