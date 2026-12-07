@@ -14,6 +14,10 @@ def test_legend_frame_width(linewidth: float) -> None:
         legend = ax.legend()
         legend.get_frame().set_linewidth(linewidth)
         code = makintikz.get_tikz_code(figure=fig)
-        assert f"line width={linewidth:g}pt" in code
+        if linewidth == 0:
+            assert "draw=none" in code
+            assert "line width=0pt" not in code
+        else:
+            assert f"line width={linewidth:g}pt" in code
     finally:
         plt.close(fig)

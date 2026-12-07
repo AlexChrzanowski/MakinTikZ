@@ -85,10 +85,19 @@ def _get_legend_style(data: TikzData, obj: Legend) -> list[str]:
         legend_style.insert(0, f"fill opacity={alpha}")
 
     _legend_position_anchor(data, obj, legend_style)
-    if obj.get_frame_on() and frame.get_linewidth() != 1.0:
+    if obj.get_frame_on() and frame.get_linewidth() not in (0.0, 1.0):
         legend_style.append(f"line width={frame.get_linewidth():{data.float_format}}pt")
     _legend_edgecolor(data, obj, legend_style)
     _legend_facecolor(data, obj, legend_style)
+
+    # Preserve the legend text color when Matplotlib uses a nondefault color.
+    # PGFPlots supports a single text color for the entire legend.
+    text_colors = {to_rgba(text.get_color()) for text in obj.get_texts()}
+    if len(text_colors) == 1:
+        text_color = next(iter(text_colors))
+        xcolor, _ = mycol.mpl_color2xcolor(data, text_color)
+        if xcolor != "black":
+            legend_style.append(f"text={xcolor}")
 
     return legend_style
 
@@ -235,7 +244,7 @@ def _get_location_from_best(obj: Legend) -> int:
 
 
 def _legend_edgecolor(data: TikzData, obj: Legend, legend_style: list[str]) -> None:
-    if obj.get_frame_on():
+    if obj.get_frame_on() and obj.get_frame().get_linewidth() != 0:
         edgecolor = obj.get_frame().get_edgecolor()
         frame_xcolor, _ = mycol.mpl_color2xcolor(data, edgecolor)
         if frame_xcolor != "black":  # black is default

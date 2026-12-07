@@ -1,0 +1,223 @@
+\begin{tikzpicture}
+
+\definecolor{darkgray176}{RGB}{176,176,176}
+\definecolor{seagreen}{RGB}{46,139,87}
+
+\begin{polaraxis}[
+axis equal image,
+height=10in,
+scale ticks above exponent=5,
+scale ticks below exponent=-4,
+tick align=outside,
+title={Pretty polar error bars},
+width=10in,
+x grid style={darkgray176},
+xmajorgrids,
+xmin=0, xmax=360,
+xtick style={color=black},
+xtick style={draw=none},
+xtick={0,45,90,135,180,225,270,315},
+xticklabels={0°,45°,90°,135°,180°,225°,270°,315°},
+y grid style={darkgray176},
+ymajorgrids,
+ytick style={color=black},
+ytick style={draw=none}
+]
+\path [draw=seagreen, line width=1.5pt]
+plot[domain=-14.32394487827058:14.32394487827058,samples=171](axis cs:\x,0.5);
+
+\path [draw=seagreen, line width=1.5pt]
+plot[domain=30.67605512172942:59.32394487827058,samples=140](axis cs:\x,0.625);
+
+\path [draw=seagreen, line width=1.5pt]
+plot[domain=75.67605512172942:104.32394487827058,samples=119](axis cs:\x,0.75);
+
+\path [draw=seagreen, line width=1.5pt]
+plot[domain=120.67605512172942:149.32394487827057,samples=104](axis cs:\x,0.875);
+
+\path [draw=seagreen, line width=1.5pt]
+plot[domain=165.6760551217294:194.32394487827057,samples=93](axis cs:\x,1.0);
+
+\path [draw=seagreen, line width=1.5pt]
+plot[domain=210.6760551217294:239.32394487827057,samples=84](axis cs:\x,1.125);
+
+\path [draw=seagreen, line width=1.5pt]
+plot[domain=255.6760551217294:284.3239448782706,samples=77](axis cs:\x,1.25);
+
+\path [draw=seagreen, line width=1.5pt]
+plot[domain=300.6760551217294:329.3239448782706,samples=71](axis cs:\x,1.375);
+
+\path [draw=seagreen, line width=1.5pt]
+(axis cs:0.0,0.4)
+--(axis cs:0.0,0.6);
+
+\path [draw=seagreen, line width=1.5pt]
+(axis cs:45.0,0.525)
+--(axis cs:45.0,0.725);
+
+\path [draw=seagreen, line width=1.5pt]
+(axis cs:90.0,0.65)
+--(axis cs:90.0,0.85);
+
+\path [draw=seagreen, line width=1.5pt]
+(axis cs:135.0,0.775)
+--(axis cs:135.0,0.975);
+
+\path [draw=seagreen, line width=1.5pt]
+(axis cs:180.0,0.9)
+--(axis cs:180.0,1.1);
+
+\path [draw=seagreen, line width=1.5pt]
+(axis cs:225.0,1.025)
+--(axis cs:225.0,1.225);
+
+\path [draw=seagreen, line width=1.5pt]
+(axis cs:270.0,1.15)
+--(axis cs:270.0,1.35);
+
+\path [draw=seagreen, line width=1.5pt]
+(axis cs:315.0,1.275)
+--(axis cs:315.0,1.475);
+
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=-14.32394487827058}, only marks, data cs=polarrad]
+table {%
+-0.25 0.5
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=30.67605512172942}, only marks, data cs=polarrad]
+table {%
+0.53539816 0.625
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=75.67605512172942}, only marks, data cs=polarrad]
+table {%
+1.3207963 0.75
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=120.67605512172942}, only marks, data cs=polarrad]
+table {%
+2.1061945 0.875
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=165.6760551217294}, only marks, data cs=polarrad]
+table {%
+2.8915927 1
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=210.6760551217294}, only marks, data cs=polarrad]
+table {%
+3.6769908 1.125
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=255.6760551217294}, only marks, data cs=polarrad]
+table {%
+4.462389 1.25
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=300.6760551217294}, only marks, data cs=polarrad]
+table {%
+5.2477871 1.375
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=14.32394487827058}, only marks, data cs=polarrad]
+table {%
+0.25 0.5
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=59.32394487827058}, only marks, data cs=polarrad]
+table {%
+1.0353982 0.625
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=104.32394487827058}, only marks, data cs=polarrad]
+table {%
+1.8207963 0.75
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=149.32394487827057}, only marks, data cs=polarrad]
+table {%
+2.6061945 0.875
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=194.32394487827057}, only marks, data cs=polarrad]
+table {%
+3.3915927 1
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=239.32394487827057}, only marks, data cs=polarrad]
+table {%
+4.1769908 1.125
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=284.3239448782706}, only marks, data cs=polarrad]
+table {%
+4.962389 1.25
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=329.3239448782706}, only marks, data cs=polarrad]
+table {%
+5.7477871 1.375
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=90.0}, only marks, data cs=polarrad]
+table {%
+0 0.4
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=135.0}, only marks, data cs=polarrad]
+table {%
+0.78539816 0.525
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=180.0}, only marks, data cs=polarrad]
+table {%
+1.5707963 0.65
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=225.0}, only marks, data cs=polarrad]
+table {%
+2.3561945 0.775
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=270.0}, only marks, data cs=polarrad]
+table {%
+3.1415927 0.9
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=315.0}, only marks, data cs=polarrad]
+table {%
+3.9269908 1.025
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=360.0}, only marks, data cs=polarrad]
+table {%
+4.712389 1.15
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=405.0}, only marks, data cs=polarrad]
+table {%
+5.4977871 1.275
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=90.0}, only marks, data cs=polarrad]
+table {%
+0 0.6
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=135.0}, only marks, data cs=polarrad]
+table {%
+0.78539816 0.725
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=180.0}, only marks, data cs=polarrad]
+table {%
+1.5707963 0.85
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=225.0}, only marks, data cs=polarrad]
+table {%
+2.3561945 0.975
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=270.0}, only marks, data cs=polarrad]
+table {%
+3.1415927 1.1
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=315.0}, only marks, data cs=polarrad]
+table {%
+3.9269908 1.225
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=360.0}, only marks, data cs=polarrad]
+table {%
+4.712389 1.35
+};
+\addplot [semithick, seagreen, mark=-, mark size=7, mark options={solid,rotate=405.0}, only marks, data cs=polarrad]
+table {%
+5.4977871 1.475
+};
+\addplot [line width=1.5pt, seagreen, mark=*, mark size=3, mark options={solid,rotate=90.0}, only marks, data cs=polarrad]
+table {%
+0 0.5
+0.78539816 0.625
+1.5707963 0.75
+2.3561945 0.875
+3.1415927 1
+3.9269908 1.125
+4.712389 1.25
+5.4977871 1.375
+};
+\end{polaraxis}
+
+\end{tikzpicture}

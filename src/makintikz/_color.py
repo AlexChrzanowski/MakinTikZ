@@ -104,6 +104,10 @@ def mpl_color2xcolor(
             name = f"{name}{rgb255[0]}"
         else:
             name = f"{name}{rgb255[0]}{rgb255[1]}{rgb255[2]}"
-    data.custom_colors[name] = ("RGB", ",".join([str(val) for val in rgb255]))
+    definition = ("RGB", ",".join(str(val) for val in rgb255))
+    # Concatenated decimal channels can produce the same legacy name.
+    if name in data.custom_colors and data.custom_colors[name] != definition:
+        name = "rgb" + "".join(f"{val:03d}" for val in rgb255)
+    data.custom_colors[name] = definition
 
     return name, my_col
