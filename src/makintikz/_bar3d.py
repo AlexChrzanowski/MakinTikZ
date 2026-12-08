@@ -18,6 +18,31 @@ if TYPE_CHECKING:
     from ._tikzdata import TikzData
 
 
+def is_bar_faces(faces: np.ndarray) -> bool:
+    """Recognize the six ordered cuboid faces produced by Matplotlib bar3d."""
+    faces_per_bar = 6
+    if not len(faces) or len(faces) % faces_per_bar:
+        return False
+    bars = faces.reshape(-1, faces_per_bar, 4, 3)
+    origin = bars[:, 0, 0]
+    opposite = bars[:, 1, 2]
+    # Each bit selects the opposite rather than origin coordinate. This
+    # also recognizes zero-height bars and bars with negative dimensions.
+    corners = np.array(
+        [
+            [0, 2, 6, 4],
+            [1, 5, 7, 3],
+            [0, 4, 5, 1],
+            [2, 3, 7, 6],
+            [0, 1, 3, 2],
+            [4, 6, 7, 5],
+        ]
+    )
+    use_opposite = (corners[..., None] & np.array([4, 2, 1])) != 0
+    expected = np.where(use_opposite, opposite[:, None, None], origin[:, None, None])
+    return bool(np.array_equal(bars, expected))
+
+
 def _order_bar_faces(faces: np.ndarray, axes: Axes3D) -> np.ndarray | None:
     """Return complete cuboids in back-to-front order for the exported view.
 

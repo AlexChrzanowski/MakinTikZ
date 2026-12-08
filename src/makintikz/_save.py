@@ -27,7 +27,7 @@ from typing_extensions import NotRequired, Unpack
 if TYPE_CHECKING:
     from matplotlib.artist import Artist
 
-from . import _axes, _bar3d, _legend, _line2d, _mesh3d, _patch, _path, _quiver, _text, _util
+from . import _axes, _legend, _line2d, _mesh3d, _patch, _path, _quiver, _text, _util
 from . import _image as img
 from . import _quadmesh as qmsh
 from .__about__ import __version__
@@ -259,12 +259,12 @@ def get_tikz_code(  # noqa: PLR0913
         savefig_dpi = mpl.rcParams["savefig.dpi"]
         data.dpi = savefig_dpi if isinstance(savefig_dpi, int) else mpl.rcParams["figure.dpi"]
 
-    # print message about necessary pgfplot libs to command line
-    if show_info:
-        _print_pgfplot_libs_message(data)
-
     # gather the file content
     content = _recurse(data, _get_figure(figure))
+
+    # Report libraries after the converters have registered them.
+    if show_info:
+        _print_pgfplot_libs_message(data)
 
     # Check if there is still an open groupplot environment. This occurs if not
     # all of the group plot slots are used.
@@ -351,7 +351,7 @@ def _generate_code(data: TikzData, content: list) -> str:
 
     if data.standalone:
         # When using pdflatex, \\DeclareUnicodeCharacter is necessary.
-        code = data.flavor.standalone(code)
+        code = data.flavor.standalone(code, data)
     return code
 
 
@@ -421,11 +421,13 @@ class _ContentManager:
 
 
 def _draw_collection(data: TikzData, child: Collection) -> list[str]:
-    if isinstance(child, Quiver) or _quiver.is_3d_quiver(child):
+    if isinstance(child, Quiver) or (
+        not _mesh3d.is_errorbar3d(child) and _quiver.is_3d_quiver(child)
+    ):
         return _quiver.draw_quiver(data, child)
     if isinstance(child, (Poly3DCollection, Line3DCollection)):
         return (
-            _bar3d.draw_bar3d(data, child)
+            _mesh3d.draw_poly3d(data, child)
             if isinstance(child, Poly3DCollection)
             else _mesh3d.draw_mesh3d(data, child)
         )
