@@ -59,3 +59,20 @@ def test_wireframe3d_flat_color_and_width_arrays() -> None:
     assert "coordinates {" in code
     assert "line width=1.75pt" in code
     assert "color=" in code
+
+
+def test_wireframe3d_gaps_and_alpha() -> None:
+    x, y = np.meshgrid(np.arange(3), np.arange(3))
+    z = (x + y).astype(float)
+    z[1, 1] = np.nan
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.plot_wireframe(x, y, z, color="blue", alpha=0.4, linestyle="--")
+        code = makintikz.get_tikz_code(figure=fig)
+        assert "unbounded coords=jump" in code
+        assert "opacity=0.4" in code
+        assert "dash pattern=" in code
+        assert "(nan, nan, nan)" in code
+    finally:
+        plt.close(fig)
