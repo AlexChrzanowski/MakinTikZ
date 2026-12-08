@@ -251,25 +251,19 @@ def _marker(
         raise ValueError(msg)
     addplot_options.append("mark=" + marker_data.marker)
 
-    _marker_size(data, obj, addplot_options, line_width)
+    pgf_size = _marker_size(data, obj, addplot_options)
     _marker_every(data, obj, addplot_options)
-    _marker_options(data, marker_data, addplot_options)
+    _marker_options(data, marker_data, addplot_options, line_width, pgf_size)
 
 
-def _marker_size(
-    data: TikzData, obj: Line2D, addplot_options: list[str], line_width: str | None
-) -> None:
+def _marker_size(data: TikzData, obj: Line2D, addplot_options: list[str]) -> float:
     mark_size = obj.get_markersize()
     if mark_size:
         ff = data.float_format
         # setting half size because pgfplots counts the radius/half-width
         pgf_size = 0.5 * mark_size
-        if data.strict and line_width:
-            linewidth_list = re.findall("[0-9]+[.]*[0-9]*", line_width)
-            if linewidth_list and float(linewidth_list[0]) > pgf_size:
-                pgf_size = 0
-
         addplot_options.append(f"mark size={pgf_size:{ff}}")
+    return pgf_size
 
 
 def _marker_every(data: TikzData, obj: Line2D, addplot_options: list[str]) -> None:
@@ -288,7 +282,13 @@ def _marker_every(data: TikzData, obj: Line2D, addplot_options: list[str]) -> No
                 data.current_axis_options.add("legend image post style={mark indices={}}")
 
 
-def _marker_options(data: TikzData, marker_data: MarkerData, addplot_options: list[str]) -> None:
+def _marker_options(
+    data: TikzData,
+    marker_data: MarkerData,
+    addplot_options: list[str],
+    line_width: str | None,
+    pgf_size: float,
+) -> None:
     mark_options = ["solid"]
     mark_options += marker_data.mark_options
     if marker_data.fc is None or (isinstance(marker_data.fc, str) and marker_data.fc == "none"):
@@ -308,6 +308,12 @@ def _marker_options(data: TikzData, marker_data: MarkerData, addplot_options: li
         draw_xcolor, _ = mycol.mpl_color2xcolor(data, marker_data.ec)
         if draw_xcolor != marker_data.lc:
             mark_options.append("draw=" + draw_xcolor)
+
+    if data.strict and line_width:
+        linewidth_list = re.findall("[0-9]+[.]*[0-9]*", line_width)
+        if linewidth_list and float(linewidth_list[0]) > pgf_size:
+            mark_options.append("line width=0pt")
+
     opts = ",".join(mark_options)
     addplot_options.append(f"mark options={{{opts}}}")
 
