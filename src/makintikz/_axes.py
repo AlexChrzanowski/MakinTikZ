@@ -710,11 +710,15 @@ class MyAxes:
             force_x_ticklabels |= _has_decimal_padding(self.obj.get_xticklabels())
             force_y_ticklabels |= _has_decimal_padding(self.obj.get_yticklabels())
 
+        # Limits for plain notation. If the exponent (order of magnitude) of the ticks
+        # are below the lower limit or above the upper limit, then uses sci notation.
         powlimits = _get_powerlimits(self.obj)
         self.data.power_limits = powlimits
 
-        # Limits for plain notation. If the exponent (order of magnitude) of the ticks
-        # are below the lower limit or above the upper limit, then uses sci notation.
+        if isinstance(self.obj, AxesGrid) and self.data.strict:
+            # Forces a redraw of the canvas so all ticks are rendered correctly
+            # Otherwise AxesGrid/ImageGrid doesn't return correct tick values/labels
+            self.obj.figure.canvas.draw()
 
         self.data.current_axis_options.update(
             _get_ticks(
@@ -818,6 +822,9 @@ class MyAxes:
                     self.data.current_axis_options.add(
                         f"{axis_name}ticklabel style={{{label_opts}}}"
                     )
+        elif self.is_polar and axis_name == "x":
+            # If polar plot and strict=False, adds a little bit of padding for theta axis labels
+            self.data.current_axis_options.add("xticklabel shift=4pt")
 
         self.data.current_axis_options.add(
             f"{axis_name}tick style={{color={tick_color}{tick_options.strip()}}}"
@@ -884,7 +891,9 @@ class MyAxes:
 
         # Shifts label options to account for tick length
         # removes initial offset
-        label_options += f"inner sep=0pt, {opposite_axis}shift=0pt, "
+        if not self.is_polar:
+            label_options += f"inner sep=0pt, {opposite_axis}shift=0pt, "
+
         if not self.is_polar and "y" not in axis:
             # Allow PGFPlots to handle polar plot tick label position, to avoid
             # colliding tick labels with the theta axis
