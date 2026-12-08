@@ -1,7 +1,8 @@
 """Test that the tick marks are invisible.
 
 Tick marks don't show up when tick1line and tick2line visibility=False
-(if strict=True), but labels do."""
+(if strict=True), but labels do.
+"""
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
