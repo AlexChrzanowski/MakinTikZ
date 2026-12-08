@@ -57,7 +57,7 @@ class TikzArgs(TypedDict):
     wrap: NotRequired[bool]
     add_axis_environment: NotRequired[bool]
     extra_axis_parameters: NotRequired[list[str] | None]
-    extra_groupstyle_parameters: NotRequired[list[str] | None]
+    extra_groupstyle_parameters: NotRequired[list[str]]
     extra_tikzpicture_parameters: NotRequired[list[str] | None]
     extra_lines_start: NotRequired[list[str] | None]
     dpi: NotRequired[int | None]
