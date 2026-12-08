@@ -356,7 +356,7 @@ def _marker_options(
         linewidth_list = re.findall("[0-9]+[.]*[0-9]*", line_width)
         if linewidth_list and float(linewidth_list[0]) > pgf_size:
             mark_options.append("line width=0pt")
-    
+
     if isinstance(obj.axes, PolarAxes):
         container = obj.axes.containers[0]
         error_points = getattr(container[0], "_x", [])
