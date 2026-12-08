@@ -421,7 +421,9 @@ class _ContentManager:
 
 
 def _draw_collection(data: TikzData, child: Collection) -> list[str]:
-    if isinstance(child, Quiver) or _quiver.is_3d_quiver(child):
+    if isinstance(child, Quiver) or (
+        not _mesh3d.is_errorbar3d(child) and _quiver.is_3d_quiver(child)
+    ):
         return _quiver.draw_quiver(data, child)
     if isinstance(child, (Poly3DCollection, Line3DCollection)):
         return (

@@ -121,3 +121,69 @@ def test_surface_global_alpha_with_edges() -> None:
         assert "draw opacity=0.55" not in code
     finally:
         plt.close(fig)
+
+
+def test_surface_fully_transparent_faces() -> None:
+    x, y = np.meshgrid(np.arange(3), np.arange(3))
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        colors = np.ones((3, 3, 4))
+        colors[0, 0, -1] = 0
+        ax.plot_surface(x, y, x + y, facecolors=colors, shade=False, edgecolor="none")
+        # plot_surface sets edgecolors from facecolors; disable those explicitly.
+        ax.collections[0].set_edgecolor("none")
+        code = makintikz.get_tikz_code(figure=fig)
+        assert "(0, 0, 0)" not in code
+        assert "(2, 2, 4)" in code
+    finally:
+        plt.close(fig)
+
+
+def test_surface_dashed_edges() -> None:
+    x, y = np.meshgrid(np.arange(3), np.arange(3))
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.plot_surface(x, y, x + y, edgecolor="red", linestyle="--")
+        code = makintikz.get_tikz_code(figure=fig)
+        assert "draw=red" in code
+        assert "dash pattern=" in code
+    finally:
+        plt.close(fig)
+
+
+def test_surface_transparent_fill_and_visible_edges() -> None:
+    x, y = np.meshgrid(np.arange(3), np.arange(3))
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.plot_surface(x, y, x + y, color=(1, 0, 0, 0), edgecolor="blue", shade=False)
+        code = makintikz.get_tikz_code(figure=fig)
+        assert "fill opacity=0" in code
+        assert "draw=blue" in code
+    finally:
+        plt.close(fig)
+
+
+def test_surface_all_transparent() -> None:
+    x, y = np.meshgrid(np.arange(3), np.arange(3))
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.plot_surface(x, y, x + y, alpha=0, edgecolor="none")
+        assert r"\addplot3" not in makintikz.get_tikz_code(figure=fig)
+    finally:
+        plt.close(fig)
+
+
+def test_triangulated_surface() -> None:
+    fig = plt.figure()
+    ax = cast("Axes3D", fig.add_subplot(projection="3d"))
+    try:
+        ax.plot_trisurf([0, 1, 0, 1], [0, 0, 1, 1], [0, 1, 1, 2], color="red", shade=False)
+        code = makintikz.get_tikz_code(figure=fig)
+        assert "vertex count=3" in code
+        assert code.count("[color=red]") == 6  # noqa: PLR2004
+    finally:
+        plt.close(fig)

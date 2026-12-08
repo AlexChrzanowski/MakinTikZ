@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
+from matplotlib.container import ErrorbarContainer
 
-from . import _bar3d, _color
+from . import _bar3d, _color, _path
 
 if TYPE_CHECKING:
     from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
@@ -49,35 +50,76 @@ def _normalize_scalar_cycle(values: np.ndarray | list | tuple) -> list:
     return array.reshape(-1).tolist()
 
 
+def is_errorbar3d(obj: object) -> bool:
+    """Recognize error-bar collections by their container, not their geometry."""
+    axes = getattr(obj, "axes", None)
+    return axes is not None and any(
+        isinstance(container, ErrorbarContainer) and any(obj is line for line in container.lines[2])
+        for container in axes.containers
+    )
+
+
+def _line_options(
+    data: TikzData, color: np.ndarray | None, width: float | None, style: tuple | None
+) -> list[str]:
+    """Return line options, or an empty list for an invisible line."""
+    options = ["no marks"]
+    ff = data.float_format
+    if color is not None:
+        pgf_color, rgba = _color.mpl_color2xcolor(data, color)
+        if rgba[-1] == 0:
+            return []
+        options.append(f"color={pgf_color}")
+        if rgba[-1] != 1:
+            options.append(f"opacity={rgba[-1]:{ff}}")
+    if width is not None:
+        if width <= 0:
+            return []
+        options.append(f"line width={width:{ff}}pt")
+    if style is not None and style[1] is not None:
+        linestyle = _path.mpl_linestyle2pgfplots_linestyle(
+            data, (float(style[0]), [float(value) for value in style[1]])
+        )
+        if linestyle:
+            options.append(linestyle)
+    return options
+
+
 def draw_mesh3d(data: TikzData, obj: Line3DCollection) -> list[str]:
     """Convert a Line3DCollection into PGFPlots 3D lines."""
     content = []
 
-    segments = getattr(obj, "_segments3d", None) or []
+    segments = getattr(obj, "_segments3d", [])
+    errorbar = is_errorbar3d(obj)
+    styles = obj.get_linestyles()
     colors = _normalize_color_cycle(obj.get_colors())
     linewidths = _normalize_scalar_cycle(obj.get_linewidths())
     ff = data.float_format
 
     for i, segment in enumerate(segments):
-        points = np.asarray(segment, dtype=float)
+        points = np.ma.asarray(segment, dtype=float).filled(np.nan).copy()
 
         if points.ndim != ARRAY_DIMENSIONS or points.shape[1] != RGB_CHANNELS:
             continue
 
-        if len(points) < MIN_SEGMENT_POINTS:
+        if len(points) < MIN_SEGMENT_POINTS or not np.isfinite(points).any():
             continue
 
         # Preserve basic line appearance.
-        options = ["no marks"]
+        if errorbar and (not np.isfinite(points).all() or np.all(points == points[0])):
+            continue
 
-        if colors:
-            color = colors[i % len(colors)]
-            pgf_color, _ = _color.mpl_color2xcolor(data, color)
-            options.append(f"color={pgf_color}")
-
-        if linewidths:
-            width = linewidths[i % len(linewidths)]
-            options.append(f"line width={width:{ff}}pt")
+        color = colors[i % len(colors)] if colors else None
+        width = linewidths[i % len(linewidths)] if linewidths else None
+        style = styles[i % len(styles)] if styles else None
+        options = _line_options(data, color, width, style)
+        if not options:
+            continue
+        if errorbar:
+            options.insert(1, "forget plot")
+        if not np.isfinite(points).all():
+            data.current_axis_options.add("unbounded coords=jump")
+            points[~np.isfinite(points).all(axis=1)] = np.nan
 
         # Each wireframe row/column becomes a 3D plot.
         content.append("\\addplot3 [" + ", ".join(options) + "] coordinates {\n")
@@ -136,10 +178,26 @@ def draw_surface3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
     if not faces:
         return []
 
+    edges = _normalize_color_cycle(
+        obj._edgecolors if obj._edge_is_mapped else obj._edgecolor3d  # noqa: SLF001
+    )
+    widths = _normalize_scalar_cycle(obj.get_linewidths())
+
+    def visible(index: int) -> bool:
+        return bool(
+            faces[index % len(faces)][-1] > 0
+            or (
+                edges
+                and widths
+                and edges[index % len(edges)][-1] > 0
+                and widths[index % len(widths)] > 0
+            )
+        )
+
     polygons = [
         (index, points)
         for index, points in enumerate(_surface_polygons(obj))
-        if len(points) >= RGB_CHANNELS and np.isfinite(points).all()
+        if len(points) >= RGB_CHANNELS and np.isfinite(points).all() and visible(index)
     ]
 
     if not polygons:
@@ -159,7 +217,7 @@ def draw_surface3d(data: TikzData, obj: Poly3DCollection) -> list[str]:
         "draw=none",
     ]
     ff = data.float_format
-    _surface_style(data, obj, faces, options)
+    _surface_style(data, obj, [faces[index % len(faces)] for index, _ in polygons], options)
 
     content = ["\\addplot3 [" + ", ".join(options) + "] coordinates {\n"]
     for index, points in polygons:
@@ -189,6 +247,14 @@ def _surface_style(data: TikzData, obj: Poly3DCollection, faces: list, options: 
         edge_color, rgba = _color.mpl_color2xcolor(data, edges[0])
         options[options.index("draw=none")] = f"draw={edge_color}"
         options.append(f"line width={widths[0]:{ff}}pt")
+        styles = obj.get_linestyles()
+        if styles and styles[0][1] is not None:
+            offset, pattern = styles[0]
+            style = _path.mpl_linestyle2pgfplots_linestyle(
+                data, (float(offset), [float(value) for value in pattern])
+            )
+            if style:
+                options.append(style)
         if rgba[-1] != 1:
             fill_opacity = f"fill opacity={rgba[-1]:{ff}}"
             if obj.get_alpha() == rgba[-1] and fill_opacity in options:
