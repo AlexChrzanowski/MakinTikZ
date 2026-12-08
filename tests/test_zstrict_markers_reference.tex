@@ -25,7 +25,8 @@ xmin=-0.095, xmax=1.995,
 xtick style={color=dimgray85, /pgfplots/major tick length=3.5pt, line width=0.8pt},
 xtick={-0.5,0,0.5,1,1.5,2},
 xticklabel shift=3.5pt,
-xticklabel style={inner sep=0pt, anchor=north, yshift=0pt},
+xticklabel style={inner sep=0pt, yshift=0pt, anchor=north},
+xticklabels={\ensuremath{-}0.5,0.0,0.5,1.0,1.5,2.0},
 y grid style={white},
 ylabel=\textcolor{dimgray85}{Voltage (mV)},
 ymajorgrids,
@@ -33,9 +34,22 @@ ymin=-1.1, ymax=1.1,
 ytick style={color=dimgray85, /pgfplots/major tick length=3.5pt, line width=0.8pt},
 ytick={-1.25,-1,-0.75,-0.5,-0.25,0,0.25,0.5,0.75,1,1.25},
 yticklabel shift=3.5pt,
-yticklabel style={inner sep=0pt, anchor=east, xshift=0pt}
+yticklabel style={inner sep=0pt, xshift=0pt},
+yticklabels={
+  \ensuremath{-}1.25,
+  \ensuremath{-}1.00,
+  \ensuremath{-}0.75,
+  \ensuremath{-}0.50,
+  \ensuremath{-}0.25,
+  0.00,
+  0.25,
+  0.50,
+  0.75,
+  1.00,
+  1.25
+}
 ]
-\addplot [line width=3.2pt, chocolate2267451, mark=*, mark size=3, mark options={solid,line width=0pt}]
+\addplot [line width=8pt, chocolate2267451, mark=*, mark size=3, mark options={solid,line width=0pt}]
 table {%
 0 0
 0.1 0.58778525
@@ -58,7 +72,7 @@ table {%
 1.8 -0.95105652
 1.9 -0.58778525
 };
-\addplot [line width=1.64pt, steelblue52138189, mark=*, mark size=3, mark options={solid}]
+\addplot [line width=4.1pt, steelblue52138189, mark=*, mark size=3, mark options={solid,line width=0pt}]
 table {%
 0 1
 0.1 0.80901699
