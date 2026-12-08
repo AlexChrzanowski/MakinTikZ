@@ -710,11 +710,15 @@ class MyAxes:
             force_x_ticklabels |= _has_decimal_padding(self.obj.get_xticklabels())
             force_y_ticklabels |= _has_decimal_padding(self.obj.get_yticklabels())
 
+        # Limits for plain notation. If the exponent (order of magnitude) of the ticks
+        # are below the lower limit or above the upper limit, then uses sci notation.
         powlimits = _get_powerlimits(self.obj)
         self.data.power_limits = powlimits
 
-        # Limits for plain notation. If the exponent (order of magnitude) of the ticks
-        # are below the lower limit or above the upper limit, then uses sci notation.
+        if isinstance(self.obj, AxesGrid) and self.data.strict:
+            # Forces a redraw of the canvas so all ticks are rendered correctly
+            # Otherwise AxesGrid/ImageGrid doesn't return correct tick values/labels
+            self.obj.figure.canvas.draw()
 
         self.data.current_axis_options.update(
             _get_ticks(
