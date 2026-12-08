@@ -11,7 +11,8 @@ import numpy as np
 from matplotlib.axes import Subplot
 from matplotlib.colorbar import Colorbar
 from matplotlib.colors import Colormap, LinearSegmentedColormap, ListedColormap
-from matplotlib.ticker import ScalarFormatter
+from matplotlib.projections.polar import PolarAxes
+from matplotlib.ticker import FormatStrFormatter, ScalarFormatter
 from mpl_toolkits.axes_grid1.mpl_axes import Axes as AxesGrid
 from mpl_toolkits.mplot3d.axes3d import Axes3D
 
@@ -137,6 +138,9 @@ class MyAxes:
         self.side_title_content: list[str] = []
         self.is_3d = isinstance(obj, Axes3D)
 
+        # must be instantiated before _setup_standable_colorbar()
+        self.is_polar = False
+
         # Are we dealing with an axis that hosts a colorbar? Skip then, those are
         # treated implicitily by the associated axis. Exception: standalone colorbar
         # (figure has only this axes) must be processed.
@@ -159,6 +163,9 @@ class MyAxes:
         if isinstance(obj, AxesGrid):
             self._set_axes_grid()
 
+        if isinstance(obj, PolarAxes):
+            self._polar()
+
         data.current_axis_options = set()  # Reset axis options
 
         self._set_hide_axis()
@@ -167,7 +174,7 @@ class MyAxes:
         xlim, ylim, _zlim = self._set_axis_limits()
         self._set_axis_scaling()
         self._set_axis_on_top()
-        self._set_axis_dimensions(self._get_aspect_ratio(), xlim, ylim)
+        self._set_axis_dimensions(None if self.is_3d else self._get_aspect_ratio(), xlim, ylim)
         self._set_view()
         self._set_axis_positions()
         self._set_ticks()
@@ -292,8 +299,16 @@ class MyAxes:
         ylim = list(self.obj.get_ylim())
         ylim0, ylim1 = sorted(ylim)
         # Sort the limits so make sure that the smaller of the two is actually *min.
+        if hasattr(self, "is_polar") and self.is_polar:
+            xlim0 = np.degrees(xlim0)
+            xlim1 = np.degrees(xlim1)
+
         self.data.current_axis_options.add(f"xmin={xlim0:{ff}}, xmax={xlim1:{ff}}")
-        self.data.current_axis_options.add(f"ymin={ylim0:{ff}}, ymax={ylim1:{ff}}")
+        if not self.is_polar:
+            # If the plot is polar, allow PGFPlots to manage ymax, since polar plots
+            # require additional margin in the radius to display tick marks that do not
+            # collide with the theta axis.
+            self.data.current_axis_options.add(f"ymin={ylim0:{ff}}, ymax={ylim1:{ff}}")
 
         # When the axis is inverted add additional option
         if xlim != sorted(xlim):
@@ -350,18 +365,48 @@ class MyAxes:
         self, aspect_num: float | None, xlim: list[float], ylim: list[float]
     ) -> None:
         if self.is_3d:
-            self._apply_3d_axis_dimensions(aspect_num)
+            self._apply_3d_axis_dimensions()
         else:
             self._apply_2d_axis_dimensions(aspect_num, xlim, ylim)
 
-    def _apply_3d_axis_dimensions(self, aspect_num: float | None) -> None:
-        box_aspect = getattr(self.obj, "get_box_aspect", lambda: None)()
-        is_box_equal = box_aspect is not None and np.allclose(box_aspect, 1.0)
+    def _apply_3d_axis_dimensions(self) -> None:
+        # Preserve the physical box proportions and fit its orthographic
+        # projection into the requested dimensions without stretching it.
+        ax = cast("Axes3D", self.obj)
+        box_aspect = ax.get_box_aspect()
+        if box_aspect is None:
+            self._sync_dimension_options()
+            return
 
-        if aspect_num == 1.0 or is_box_equal:
-            self.data.current_axis_options.add("unit vector ratio=1 1 1")
+        ratio = box_aspect / np.max(box_aspect)
+        formatted = " ".join(f"{value:.8g}" for value in ratio)
+        azim, elev = np.deg2rad([ax.azim + 90, ax.elev])
+        projected_width = ratio[0] * abs(np.cos(azim)) + ratio[1] * abs(np.sin(azim))
+        projected_height = (ratio[0] * abs(np.sin(azim)) + ratio[1] * abs(np.cos(azim))) * abs(
+            np.sin(elev)
+        ) + ratio[2] * abs(np.cos(elev))
+        height_ratio = f"{projected_height / projected_width:.8g}"
 
-        self._sync_dimension_options()
+        self.data.current_axis_options.update({f"plot box ratio={formatted}", "scale only axis"})
+        width = self.data.axis_width
+        height = self.data.axis_height
+        if width is None and height is None:
+            width, height = r"\axisdefaultwidth", r"\axisdefaultheight"
+        if width is not None and height is not None:
+            self.data.current_axis_options.update(
+                {
+                    f"width={{min(({width}),({height})/{height_ratio})}}",
+                    f"height={{min(({height}),({width})*{height_ratio})}}",
+                }
+            )
+        elif width is not None:
+            self.data.current_axis_options.update(
+                {f"width={width}", f"height={{{height_ratio}*({width})}}"}
+            )
+        elif height is not None:
+            self.data.current_axis_options.update(
+                {f"height={height}", f"width={{({height})/{height_ratio}}}"}
+            )
 
     def _apply_2d_axis_dimensions(
         self, aspect_num: float | None, xlim: list[float], ylim: list[float]
@@ -505,6 +550,10 @@ class MyAxes:
             self.data.is_in_groupplot_env = True
             self.data.pgfplots_libs.add("groupplots")
 
+    def _polar(self) -> None:
+        self.is_polar = True
+        self.data.pgfplots_libs.add("polaraxis")
+
     def _set_axis_line_styles(self) -> None:
         default_linewidth = plt.rcParams.get("axes.linewidth", 0.8)
 
@@ -519,10 +568,14 @@ class MyAxes:
                 linewidth = default_linewidth
         else:
             # Assume that the bottom edge color is the color of the entire box.
-            bottom_spine = self.obj.spines.get("bottom")
-            if bottom_spine is not None:
-                axcol = bottom_spine.get_edgecolor()
-                linewidth = bottom_spine.get_linewidth()
+            if hasattr(self.obj.spines, "bottom"):
+                spine = self.obj.spines["bottom"]
+            else:
+                spine = self.obj.spines["polar"]
+
+            if spine is not None:
+                axcol = spine.get_edgecolor()
+                linewidth = spine.get_linewidth()
             else:
                 axcol = plt.rcParams.get("axes.edgecolor", "black")
                 linewidth = default_linewidth
@@ -645,6 +698,8 @@ class MyAxes:
     def _content_end(self) -> None:
         if self.is_subplot:
             self.content.append("\n\\nextgroupplot")
+        elif self.is_polar:
+            self.content.append(self.data.flavor.start("polaraxis"))
         else:
             self.content.append(self.data.flavor.start("axis"))
 
@@ -665,6 +720,8 @@ class MyAxes:
 
     def get_end_code(self) -> str:
         if not self.is_subplot:
+            if self.is_polar:
+                return self.data.flavor.end("polaraxis") + "\n\n"
             return self.data.flavor.end("axis") + "\n\n"
 
         if self.is_subplot and self.nsubplots == self.subplot_index:
@@ -677,16 +734,26 @@ class MyAxes:
         force_x_ticklabels = _uses_plain_scalar_tick_format(self.obj, "x")
         force_y_ticklabels = _uses_plain_scalar_tick_format(self.obj, "y")
 
-        powlimits = _get_powerlimits(self.obj)
-        self.data.power_limits = powlimits
+        # Automatic 3D tick labels depend on the rendered view; preserve
+        # PGFPlots' existing formatting unless an explicit formatter is used.
+        if self.data.strict and not self.is_3d and not self.is_polar:
+            force_x_ticklabels |= _has_decimal_padding(self.obj.get_xticklabels())
+            force_y_ticklabels |= _has_decimal_padding(self.obj.get_yticklabels())
 
         # Limits for plain notation. If the exponent (order of magnitude) of the ticks
         # are below the lower limit or above the upper limit, then uses sci notation.
+        powlimits = _get_powerlimits(self.obj)
+        self.data.power_limits = powlimits
+
+        if isinstance(self.obj, AxesGrid) and self.data.strict:
+            # Forces a redraw of the canvas so all ticks are rendered correctly
+            # Otherwise AxesGrid/ImageGrid doesn't return correct tick values/labels
+            self.obj.figure.canvas.draw()
 
         self.data.current_axis_options.update(
             _get_ticks(
                 self.data,
-                "x",
+                "x" + (" polar" if self.is_polar else ""),
                 self.obj.get_xticks(),
                 self.obj.get_xticklabels(),
                 force_label_required=force_x_ticklabels,
@@ -695,7 +762,7 @@ class MyAxes:
         self.data.current_axis_options.update(
             _get_ticks(
                 self.data,
-                "y",
+                "y" + (" polar" if self.is_polar else ""),
                 self.obj.get_yticks(),
                 self.obj.get_yticklabels(),
                 force_label_required=force_y_ticklabels,
@@ -716,7 +783,7 @@ class MyAxes:
         self.data.current_axis_options.update(
             _get_ticks(
                 self.data,
-                "minor x",
+                "minor x" + (" polar" if self.is_polar else ""),
                 self.obj.get_xticks(minor=True),
                 self.obj.get_xticklabels(minor=True),
             )
@@ -724,7 +791,7 @@ class MyAxes:
         self.data.current_axis_options.update(
             _get_ticks(
                 self.data,
-                "minor y",
+                "minor y" + (" polar" if self.is_polar else ""),
                 self.obj.get_yticks(minor=True),
                 self.obj.get_yticklabels(minor=True),
             )
@@ -785,6 +852,9 @@ class MyAxes:
                     self.data.current_axis_options.add(
                         f"{axis_name}ticklabel style={{{label_opts}}}"
                     )
+        elif self.is_polar and axis_name == "x":
+            # If polar plot and strict=False, adds a little bit of padding for theta axis labels
+            self.data.current_axis_options.add("xticklabel shift=4pt")
 
         self.data.current_axis_options.add(
             f"{axis_name}tick style={{color={tick_color}{tick_options.strip()}}}"
@@ -851,7 +921,14 @@ class MyAxes:
 
         # Shifts label options to account for tick length
         # removes initial offset
-        label_options += f"inner sep=0pt, anchor={anchor}, {opposite_axis}shift=0pt, "
+        if not self.is_polar:
+            label_options += f"inner sep=0pt, {opposite_axis}shift=0pt, "
+
+        if not self.is_polar and "y" not in axis:
+            # Allow PGFPlots to handle polar plot tick label position, to avoid
+            # colliding tick labels with the theta axis
+            label_options += f"anchor={anchor}"
+
         self.data.current_axis_options.add(f"{opposite_axis}ticklabel shift={length}pt")
 
         # Updates label color
@@ -1025,7 +1102,11 @@ class MyAxes:
             return None
 
         # Suppress default anchors for x=center and y=east
-        if (x_or_y == "x" and anchor == "center") or (x_or_y == "y" and anchor == "east"):
+        if (
+            (x_or_y == "x" and anchor == "center")
+            or (x_or_y == "y" and anchor == "east")
+            or (self.is_polar and x_or_y == "y")
+        ):
             return None
 
         return f"anchor={anchor}"
@@ -1129,6 +1210,11 @@ def _get_ticks(
     )
     pgfplots_ticklabels = _get_pgfplots_ticklabels(ticklabels)
 
+    is_polar = "polar" in xyz
+    if is_polar:
+        ticks = [np.degrees(t) for t in ticks]
+    xyz = xyz.replace(" polar", "")
+
     # PGFPlots does not support custom labels for minor ticks (e.g., "minor xticklabels"
     # is not a valid key), so skip ticklabels for minor ticks.
     # if the labels are all missing, then we need to output an empty set of labels
@@ -1167,7 +1253,7 @@ def _get_ticks(
 
 
 def _uses_plain_scalar_tick_format(obj: Axes, x_or_y_or_z: str) -> bool:
-    """Return True when ticklabel_format(style='plain') is active on this axis."""
+    """Return True when explicit Matplotlib tick labels must be preserved."""
     axis = (
         obj.xaxis
         if x_or_y_or_z == "x"
@@ -1177,10 +1263,24 @@ def _uses_plain_scalar_tick_format(obj: Axes, x_or_y_or_z: str) -> bool:
     )
 
     formatter = axis.get_major_formatter()
-    if not isinstance(formatter, ScalarFormatter):
-        return False
+
+    # Explicit printf-style formatting, e.g. FormatStrFormatter("%.3f").
+    if isinstance(formatter, FormatStrFormatter):
+        return True
+
     # matplotlib ticklabel_format(style="plain") sets _scientific=False.
-    return not bool(getattr(formatter, "_scientific", True))
+    if isinstance(formatter, ScalarFormatter):
+        return not bool(getattr(formatter, "_scientific", True))
+
+    return False
+
+
+def _has_decimal_padding(ticklabels: list) -> bool:
+    """Detect displayed trailing decimal zeros without inferring precision."""
+    return any(
+        re.fullmatch(r"[+-]?\d+\.\d*0", label.get_text().replace("\N{MINUS SIGN}", "-"))
+        for label in ticklabels
+    )
 
 
 def _is_label_required(ticks: list | np.ndarray, ticklabels: list) -> bool:
@@ -1539,6 +1639,19 @@ def _find_associated_colorbar(obj: Axes) -> Colorbar | None:
             # if fetch was successful, cbar contains
             # (reference to colorbar, reference to axis containing colorbar)
             return cbar
+
+    # Fallback: check figure axes for colorbars attached via a standalone ScalarMappable
+    fig = obj.figure
+    if fig is not None:
+        for ax in fig.axes:
+            if ax is obj:
+                continue
+            cbar = getattr(ax, "_colorbar", None)
+            if isinstance(cbar, Colorbar):
+                info = getattr(ax, "_colorbar_info", {})
+                if obj in info.get("parents", ()):
+                    return cbar
+
     return None
 
 

@@ -21,12 +21,13 @@ from matplotlib.quiver import Quiver, QuiverKey
 from matplotlib.spines import Spine
 from matplotlib.text import Text
 from matplotlib.ticker import ScalarFormatter
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 from typing_extensions import NotRequired, Unpack
 
 if TYPE_CHECKING:
     from matplotlib.artist import Artist
 
-from . import _axes, _legend, _line2d, _patch, _path, _quiver, _text, _util
+from . import _axes, _legend, _line2d, _mesh3d, _patch, _path, _quiver, _text, _util
 from . import _image as img
 from . import _quadmesh as qmsh
 from .__about__ import __version__
@@ -190,12 +191,13 @@ def get_tikz_code(  # noqa: PLR0913
     :param table_row_sep: Row separator for table data. Default is ```"\\n"```.
     :type table_row_sep: str
 
-    :param legend_title_hspace:
-        :type legend_title_hspace: str
+    :param legend_title_hspace: Sets extra horizontal space in front of legend
+                                title. Default is ```"-.6cm"```.
+    :type legend_title_hspace: str
 
     :param power_limits: Sets boundaries for plain notation, if using style='sci'.
-                         Format as [lower, upper].
-        :type power_limits: list[int]
+                         Format as ```[lower, upper]```.
+    :type power_limits: list[int]
 
     :param flavor: TeX flavor of the output code.
                    Supported are ``"latex"`` and``"context"``.
@@ -257,12 +259,12 @@ def get_tikz_code(  # noqa: PLR0913
         savefig_dpi = mpl.rcParams["savefig.dpi"]
         data.dpi = savefig_dpi if isinstance(savefig_dpi, int) else mpl.rcParams["figure.dpi"]
 
-    # print message about necessary pgfplot libs to command line
-    if show_info:
-        _print_pgfplot_libs_message(data)
-
     # gather the file content
     content = _recurse(data, _get_figure(figure))
+
+    # Report libraries after the converters have registered them.
+    if show_info:
+        _print_pgfplot_libs_message(data)
 
     # Check if there is still an open groupplot environment. This occurs if not
     # all of the group plot slots are used.
@@ -349,7 +351,7 @@ def _generate_code(data: TikzData, content: list) -> str:
 
     if data.standalone:
         # When using pdflatex, \\DeclareUnicodeCharacter is necessary.
-        code = data.flavor.standalone(code)
+        code = data.flavor.standalone(code, data)
     return code
 
 
@@ -419,14 +421,22 @@ class _ContentManager:
 
 
 def _draw_collection(data: TikzData, child: Collection) -> list[str]:
+    if isinstance(child, Quiver) or (
+        not _mesh3d.is_errorbar3d(child) and _quiver.is_3d_quiver(child)
+    ):
+        return _quiver.draw_quiver(data, child)
+    if isinstance(child, (Poly3DCollection, Line3DCollection)):
+        return (
+            _mesh3d.draw_poly3d(data, child)
+            if isinstance(child, Poly3DCollection)
+            else _mesh3d.draw_mesh3d(data, child)
+        )
     if isinstance(child, PathCollection):
         return _path.draw_pathcollection(data, child)
     if isinstance(child, LineCollection):
         return _line2d.draw_linecollection(data, child)
     if isinstance(child, QuadMesh):
         return qmsh.draw_quadmesh(data, child)
-    if isinstance(child, Quiver):
-        return _quiver.draw_quiver(data, child)
     return _patch.draw_patchcollection(data, child)
 
 

@@ -5,11 +5,12 @@ import datetime as dt
 import re
 from collections.abc import Iterable, Sized
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 from matplotlib.container import ErrorbarContainer
 from matplotlib.dates import num2date
+from matplotlib.projections import PolarAxes
 
 from . import _color as mycol
 from . import _files
@@ -18,6 +19,7 @@ from ._markers import _mpl_marker2pgfp_marker
 from ._util import _common_texification, get_legend_text, has_legend, transform_to_data_coordinates
 
 if TYPE_CHECKING:
+    from matplotlib.axes import Axes
     from matplotlib.collections import LineCollection
     from matplotlib.lines import Line2D
     from mpl_toolkits.mplot3d.art3d import Line3D
@@ -62,7 +64,8 @@ def draw_line2d(data: TikzData, obj: Line2D) -> list[str]:
     created, which will be interpreted as an external data source in either the file
     '' or '.tex'.  Instead, render nothing.
     """
-    obj_xdata = obj.get_xdata()
+    # 3D cap lines may have no projected x data until the first canvas draw.
+    obj_xdata = obj.get_data_3d()[0] if hasattr(obj, "get_data_3d") else obj.get_xdata()
     xdata = (
         obj_xdata
         if isinstance(obj_xdata, Iterable) and isinstance(obj_xdata, Sized)
@@ -78,10 +81,20 @@ def draw_line2d(data: TikzData, obj: Line2D) -> list[str]:
     addplot_options = _get_line2d_options(data, obj)
     # Check if a line is in a legend and forget it if not.
     # Fixes <https://github.com/nschloe/tikzplotlib/issues/167>.
-    legend_text = get_legend_text(obj)
+
+    if _is_errorbar_main_line(obj):
+        legend_text = _get_errorbar_legend_text(obj)
+    else:
+        legend_text = get_legend_text(obj)
+
     if legend_text is None and obj.axes is not None and has_legend(obj.axes):
         addplot_options.append("forget plot")
 
+    # If the axes is Polar, then interpret the data points as radians
+    # The matplotlib object stores the data as radians, but PGFPlots by default
+    # prefers degrees.
+    if isinstance(obj.axes, PolarAxes):
+        addplot_options.append("data cs=polarrad")
     is_3d = hasattr(obj, "get_data_3d")
 
     # process options
@@ -157,6 +170,29 @@ def _get_line2d_options(data: TikzData, obj: Line2D) -> list[str]:
 def _get_linecolor_line2d(data: TikzData, obj: Line2D) -> str:
     color = obj.get_color()
     return mycol.mpl_color2xcolor(data, color)[0]
+
+
+def _get_errorbar_legend_text(obj: Line2D) -> str | None:
+    axes = obj.axes
+    if axes is None:
+        return None
+
+    legend = axes.get_legend()
+    if legend is None:
+        return None
+
+    handles, _ = cast("Axes", axes).get_legend_handles_labels()
+    legend_texts = [text.get_text() for text in legend.texts]
+
+    for index, handle in enumerate(handles):
+        if not isinstance(handle, ErrorbarContainer):
+            continue
+
+        with contextlib.suppress(AttributeError, IndexError, TypeError):
+            if handle.lines[0] is obj and index < len(legend_texts):
+                return legend_texts[index]
+
+    return None
 
 
 def _is_errorbar_main_line(obj: Line2D) -> bool:
@@ -253,15 +289,21 @@ def _marker(
 
     pgf_size = _marker_size(data, obj, addplot_options)
     _marker_every(data, obj, addplot_options)
-    _marker_options(data, marker_data, addplot_options, line_width, pgf_size)
+    _marker_options(data, obj, marker_data, addplot_options, line_width, pgf_size)
 
 
-def _marker_size(data: TikzData, obj: Line2D, addplot_options: list[str]) -> float:
+def _marker_size(
+    data: TikzData,
+    obj: Line2D,
+    addplot_options: list[str],
+) -> float:
     mark_size = obj.get_markersize()
     if mark_size:
         ff = data.float_format
-        # setting half size because pgfplots counts the radius/half-width
-        pgf_size = 0.5 * mark_size
+        # Only scale down Matplotlib's '.' point marker; keep existing 0.5x scaling for others
+        is_dot = obj.get_marker() == "."
+        scale = 0.25 if is_dot else 0.5
+        pgf_size = scale * mark_size
         addplot_options.append(f"mark size={pgf_size:{ff}}")
     return pgf_size
 
@@ -284,6 +326,7 @@ def _marker_every(data: TikzData, obj: Line2D, addplot_options: list[str]) -> No
 
 def _marker_options(
     data: TikzData,
+    obj: Line2D,
     marker_data: MarkerData,
     addplot_options: list[str],
     line_width: str | None,
@@ -313,11 +356,25 @@ def _marker_options(
         linewidth_list = re.findall("[0-9]+[.]*[0-9]*", line_width)
         if linewidth_list and float(linewidth_list[0]) > pgf_size:
             mark_options.append("line width=0pt")
+    
+    if isinstance(obj.axes, PolarAxes):
+        container = obj.axes.containers[0]
+        error_points = getattr(container[0], "_x", [])
+
+        xdata = _get_xy_data(data, obj)[0]
+        rotation = np.degrees(xdata[0])
+        if xdata in error_points:
+            # An error bar is radial if the Line2D caps match the angle of the error marker
+            # Then rotate the marker 90 more degrees to be perpendicular to the radial axis
+            rotation += 90
+        mark_options.append("rotate=" + str(rotation))
 
     opts = ",".join(mark_options)
     addplot_options.append(f"mark options={{{opts}}}")
 
 
+# Minimum number of points required before externalizing table data to a .dat file
+# when externalize_tables=True (avoids creating separate files for tiny 1-2 row tables).
 MIN_EXTERN_LENGTH = 3
 DATE_FMT = "%Y-%m-%d %H:%M"
 
@@ -457,10 +514,8 @@ def _get_xy_data(data: TikzData, obj: Line2D) -> tuple[np.ndarray, np.ndarray]:
 
     # matplotlib allows plotting of data containing `astropy.units`, but they will break
     # the formatted string here. Try to strip the units from the data.
-    with contextlib.suppress(AttributeError):
-        xdata = xdata.value
-    with contextlib.suppress(AttributeError):
-        ydata = ydata.value
+    xdata = getattr(xdata, "value", xdata)
+    ydata = getattr(ydata, "value", ydata)
 
     return xdata, ydata
 
