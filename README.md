@@ -248,7 +248,7 @@ to install.
 * ##### ```filepath``` : <em>string or path, required</em>
      >Indicates where the new makintikz file should be stored and what the file name will be. Default is ``None``.
    
-* ##### ```figure``` : <em>figure object or ```"gcf"```, optional</em>
+* ##### ```figure``` : <em>figure object or string, default is ```"gcf"```, optional</em>
   
 * ##### ```axis_width``` : <em>string, optional</em>
      >Specifies figure width in output. Will preserve original diagram ratio if axis_height is not provided. Default is ``None``.
