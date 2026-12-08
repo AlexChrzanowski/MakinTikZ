@@ -246,27 +246,30 @@ to install.
 ```makintikz.save()``` can be called with varying parameters:
 
 * ##### ```filepath``` : <em>string or path, required</em>
-     >Indicates where the new makintikz file should be stored and what the file name will be.
+     >Indicates where the new makintikz file should be stored and what the file name will be. Default is ``None``.
    
 * ##### ```figure``` : <em>figure object or ```"gcf"```, optional</em>
   
 * ##### ```axis_width``` : <em>string, optional</em>
-     >Specifies figure width in output. Will preserve original diagram ratio if axis_height is not provided.
+     >Specifies figure width in output. Will preserve original diagram ratio if axis_height is not provided. Default is ``None``.
      
 * ##### ```axis_height``` : <em>string, optional</em>
-     >Specifies figure height in output. Will preserve original diagram ratio if axis_width is not provided.
+     >Specifies figure height in output. Will preserve original diagram ratio if axis_width is not provided. Default is ``None``.
 
 * ##### ```textsize``` : <em>float, optional</em>
-     >The text size (in pt) used by the latex document. Default is 10.0 pt.
+     >The text size (in pt) used by the latex document. Default is ``10.0 pt``.
 
 * ##### ```tex_relative_path_to_data``` : <em>string, optional</em>
-     >By default, when the TikZ file must refer to another file (e.g. a PNG for image plots) the additional file is looked for in a folder relative to the LaTeX file, not the TikZ file.  This argument optionally sets the relative path from the LaTeX file to the data.
+     >By default, when the TikZ file must refer to another file (e.g. a PNG for image plots) the additional file is looked for in a folder relative to the LaTeX file, not the TikZ file.  This argument optionally sets the relative path from the LaTeX file to the data. Default is ``None``.
 
 * ##### ```externalize_tables``` : <em>boolean, optional</em>
      >When ``True``, externalizes plot data tables into DAT files. Default is ``False``.
 
 * ##### ```override_externals``` : <em>boolean, optional</em>
      >When ``True``, overrides existing external files (e.g. DAT or PNG files) with conflicting names. When 'False', chooses other names. Default is ``False``.
+
+* ##### ```externals_search_path``` : <em>string, optional</em>
+     >Sets the search path in the \addplot parameter options when a path is provided. Default is ``None``.
 
 * ##### ```strict``` : <em>boolean, optional</em>
      >When ``True``, creates TikZ file to strictly stick to MatPlotLib's appearance (influences tick mark appearance, etc.). Default is ``False``.
@@ -278,10 +281,16 @@ to install.
     > When ``True``, writes ``'\\begin{axis}[...]'``/`'\\startaxis[...]'` and ``'\\end{axis}'``/``'\\stopaxis'`` to the TikZ file. One may need to set the environment in the document. If ``False``, additionally sets ``wrap=False``. Default is ``True``.
 
 * ##### ```extra_axis_parameters``` : <em>list of strings or set of strings for the pgfplots axes, optional</em>
-     >Extra axis options to be passed to pgfplots.
+     >Extra axis options to be passed to pgfplots. Default is ``None``.
 
-* ##### ```extra_tikzpicture_parameters``` : <em>set of strings for the pgfplots tikzpicture, optional</em>
-     >Extra tikzpicture options to be passed to pgfplots.
+* ##### ```extra_groupstyle_parameters``` : <em>list of strings for the pgfplot groupplots, optional</em>
+     >Extra groupplot style options to be passed to pgfplots. Default is ``None``.
+
+* ##### ```extra_tikzpicture_parameters``` : <em>list of strings or set of strings for the pgfplots tikzpicture, optional</em>
+     >Extra tikzpicture options to be passed to pgfplots. Default is ``None``.
+
+* ##### ```extra_lines_start``` : <em>list of strings for the pgfplots file, optional</em>
+     >Adds extra lines or comments to be passed to pgfplots and displayed immediately after \begin{tikzpicture} is called. Default is ``None``.
 
 * ##### ```dpi``` : <em>integer, optional</em>
      >The resolution in dots per inch of the rendered image, to be used in the case of QuadMesh plots. Default is the value in ``savefig.dpi`` from matplotlib.rcParams.
@@ -305,7 +314,7 @@ to install.
      >Sets extra horizontal space in front of the legend's title. Default is ```"-.6cm"```.
 
 * ##### ```power_limits``` : <em>list of integers, optional</em>
-     >Sets boundaries for plain notation, if using style=```"sci"```. Format as ```[lower, upper]```.
+     >Sets boundaries for plain notation, if using style=```"sci"```. Format as ```[lower, upper]```. Default is ``None``.
 
 * ##### ```flavor``` : <em>string, optional</em>
      >Indicates the TeX flavor of the output code. Supports ```"latex"``` and ```"context"```. Default is ```"latex"```.
