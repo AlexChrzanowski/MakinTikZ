@@ -434,6 +434,10 @@ def draw_pathcollection(data: TikzData, obj: PathCollection) -> list[str]:
         else:
             content.append("table{")
 
+        # modify dd_strings for polar data
+        if _check_x_is_polar(data):
+            path_collection_data.dd_strings[:, 0] = np.rad2deg(path_collection_data.dd_strings[:, 0].astype(float))
+
         plot_table = []
         plot_table.append("  ".join(path_collection_data.labels) + "\n")
         plot_table.extend(" ".join(row) + "\n" for row in path_collection_data.dd_strings)
