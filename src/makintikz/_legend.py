@@ -44,7 +44,13 @@ def draw_legend(data: TikzData, obj: Legend) -> None:
     except AttributeError:
         # backwards-compatibility with matplotlib < 3.6.0
         ncols = obj._ncol  # type: ignore[attr-defined]  # noqa: SLF001
-    if ncols != 1:
+    nentries = len(obj.get_texts())
+    if ncols == 2 and nentries > ncols:  # noqa: PLR2004
+        # PGFPlots transposes both legend labels and their corresponding images.
+        # Matplotlib fills two columns top-to-bottom, including an odd last entry.
+        data.current_axis_options.add(f"legend columns={(nentries + 1) // 2}")
+        data.current_axis_options.add("transpose legend")
+    elif ncols != 1:
         data.current_axis_options.add(f"legend columns={ncols}")
 
     # Handle standalone patch legend entries not backed by axes artists
