@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import contextlib
-import datetime
+import datetime as dt
+import re
 from collections.abc import Iterable, Sized
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
@@ -157,6 +158,7 @@ def _get_line2d_options(data: TikzData, obj: Line2D) -> list[str]:
                 lc=line_xcolor,
             ),
             addplot_options,
+            line_width,
         )
 
     if marker and linestyle is None:
@@ -274,23 +276,27 @@ def draw_linecollection(data: TikzData, obj: LineCollection) -> list[str]:
 
 
 def _marker(
-    data: TikzData, obj: Line2D, marker_data: MarkerData, addplot_options: list[str]
+    data: TikzData,
+    obj: Line2D,
+    marker_data: MarkerData,
+    addplot_options: list[str],
+    line_width: str | None,
 ) -> None:
     if marker_data.marker is None:
         msg = "Marker must be set."
         raise ValueError(msg)
     addplot_options.append("mark=" + marker_data.marker)
 
-    _marker_size(data, obj, addplot_options)
+    pgf_size = _marker_size(data, obj, addplot_options)
     _marker_every(data, obj, addplot_options)
-    _marker_options(data, obj, marker_data, addplot_options)
+    _marker_options(data, obj, marker_data, addplot_options, line_width, pgf_size)
 
 
 def _marker_size(
     data: TikzData,
     obj: Line2D,
     addplot_options: list[str],
-) -> None:
+) -> float:
     mark_size = obj.get_markersize()
     if mark_size:
         ff = data.float_format
@@ -299,6 +305,7 @@ def _marker_size(
         scale = 0.25 if is_dot else 0.5
         pgf_size = scale * mark_size
         addplot_options.append(f"mark size={pgf_size:{ff}}")
+    return pgf_size
 
 
 def _marker_every(data: TikzData, obj: Line2D, addplot_options: list[str]) -> None:
@@ -318,7 +325,12 @@ def _marker_every(data: TikzData, obj: Line2D, addplot_options: list[str]) -> No
 
 
 def _marker_options(
-    data: TikzData, obj: Line2D, marker_data: MarkerData, addplot_options: list[str]
+    data: TikzData,
+    obj: Line2D,
+    marker_data: MarkerData,
+    addplot_options: list[str],
+    line_width: str | None,
+    pgf_size: float,
 ) -> None:
     mark_options = ["solid"]
     mark_options += marker_data.mark_options
@@ -339,6 +351,11 @@ def _marker_options(
         draw_xcolor, _ = mycol.mpl_color2xcolor(data, marker_data.ec)
         if draw_xcolor != marker_data.lc:
             mark_options.append("draw=" + draw_xcolor)
+
+    if data.strict and line_width:
+        linewidth_list = re.findall("[0-9]+[.]*[0-9]*", line_width)
+        if linewidth_list and float(linewidth_list[0]) > pgf_size:
+            mark_options.append("line width=0pt")
 
     if isinstance(obj.axes, PolarAxes):
         container = obj.axes.containers[0]
@@ -425,7 +442,7 @@ def _process_2d_table(data: TikzData, obj: Line2D) -> tuple[list[str], list[str]
     if np.any(ydata_mask) or not np.all(np.isfinite(ydata)):
         data.current_axis_options.add("unbounded coords=jump")
 
-    is_datetime = len(xdata) > 0 and isinstance(xdata[0], datetime.datetime)
+    is_datetime = len(xdata) > 0 and isinstance(xdata[0], dt.datetime)
 
     if is_datetime:
         xdata = np.array([date.strftime(DATE_FMT) for date in xdata])
@@ -477,7 +494,7 @@ def _get_xy_data(data: TikzData, obj: Line2D) -> tuple[np.ndarray, np.ndarray]:
 
     ff = data.float_format
 
-    if isinstance(xdata_iterable[0], datetime.datetime):
+    if isinstance(xdata_iterable[0], dt.datetime):
         xdata = np.array(xdata_iterable)
     else:
         if isinstance(xdata_iterable[0], str):
