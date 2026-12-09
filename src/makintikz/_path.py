@@ -459,6 +459,8 @@ def draw_pathcollection(data: TikzData, obj: PathCollection) -> list[str]:
 
 
 def _draw_pathcollection_scatter_colormap(data: TikzData, pcd: PathCollectionData) -> None:
+    # Resolve lazy scalar-mapped colors before consulting marker edge colors.
+    pcd.obj.update_scalarmappable()
     obj_array = pcd.obj.get_array()
     if obj_array is not None:
         # clean_figure() can cause a mismatch in color array len, so check and truncate as needed
