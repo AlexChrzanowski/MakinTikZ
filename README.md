@@ -145,12 +145,15 @@ Notably, 3D support is currently limited to scatter and line plots.
   > <img src="https://raw.githubusercontent.com/AlexChrzanowski/makintikz/refs/heads/main/quiverPlot.png" height="200"></img>
 
 
-**3D Plots** - Previously unimplemented, 3D plots have now been addressed!
+**3D Plots - Previously unimplemented 3D plots can now be handled by MakinTikZ!**
 * ```new``` support for 3D scatter plots has now been added
-* ```new``` support for 3D line plots has now been added
 
   > ![](https://raw.githubusercontent.com/AlexChrzanowski/makintikz/refs/heads/main/process.png)
 
+* ```new``` support for 3D line plots has now been added
+* ```new``` support for 3D wireframe/mesh plots has now been added
+* ```new``` support for 3D quiver plots has now been added
+* ```new``` support for 3D bar charts has now been added
 
 ## Installation
 
