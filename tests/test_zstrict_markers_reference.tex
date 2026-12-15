@@ -1,0 +1,100 @@
+\begin{tikzpicture}
+
+\definecolor{chocolate2267451}{RGB}{226,74,51}
+\definecolor{dimgray85}{RGB}{85,85,85}
+\definecolor{gainsboro229}{RGB}{229,229,229}
+\definecolor{steelblue52138189}{RGB}{52,138,189}
+
+\pgfkeys{/pgf/number format/std=-5:6, /pgf/number format/precision=5}
+
+\begin{axis}[
+axis background/.style={fill=gainsboro229},
+axis line style={white},
+height=4.773in,
+minor xtick={},
+minor ytick={},
+scale ticks above exponent=5,
+scale ticks below exponent=-4,
+tick align=outside,
+title={Simple plot \(\displaystyle \frac{\alpha}{2}\)},
+width=4.773in,
+x grid style={white},
+xlabel=\textcolor{dimgray85}{time (s)},
+xmajorgrids,
+xmin=-0.095, xmax=1.995,
+xtick style={color=dimgray85, /pgfplots/major tick length=3.5pt, line width=0.8pt},
+xtick={-0.5,0,0.5,1,1.5,2},
+xticklabel shift=3.5pt,
+xticklabel style={inner sep=0pt, yshift=0pt, anchor=north},
+xticklabels={\ensuremath{-}0.5,0.0,0.5,1.0,1.5,2.0},
+y grid style={white},
+ylabel=\textcolor{dimgray85}{Voltage (mV)},
+ymajorgrids,
+ymin=-1.1, ymax=1.1,
+ytick style={color=dimgray85, /pgfplots/major tick length=3.5pt, line width=0.8pt},
+ytick={-1.25,-1,-0.75,-0.5,-0.25,0,0.25,0.5,0.75,1,1.25},
+yticklabel shift=3.5pt,
+yticklabel style={inner sep=0pt, xshift=0pt},
+yticklabels={
+  \ensuremath{-}1.25,
+  \ensuremath{-}1.00,
+  \ensuremath{-}0.75,
+  \ensuremath{-}0.50,
+  \ensuremath{-}0.25,
+  0.00,
+  0.25,
+  0.50,
+  0.75,
+  1.00,
+  1.25
+}
+]
+\addplot [line width=8pt, chocolate2267451, mark=*, mark size=3, mark options={solid,line width=0pt}]
+table {%
+0 0
+0.1 0.58778525
+0.2 0.95105652
+0.3 0.95105652
+0.4 0.58778525
+0.5 1.2246468e-16
+0.6 -0.58778525
+0.7 -0.95105652
+0.8 -0.95105652
+0.9 -0.58778525
+1 -2.4492936e-16
+1.1 0.58778525
+1.2 0.95105652
+1.3 0.95105652
+1.4 0.58778525
+1.5 3.6739404e-16
+1.6 -0.58778525
+1.7 -0.95105652
+1.8 -0.95105652
+1.9 -0.58778525
+};
+\addplot [line width=4.1pt, steelblue52138189, mark=*, mark size=3, mark options={solid,line width=0pt}]
+table {%
+0 1
+0.1 0.80901699
+0.2 0.30901699
+0.3 -0.30901699
+0.4 -0.80901699
+0.5 -1
+0.6 -0.80901699
+0.7 -0.30901699
+0.8 0.30901699
+0.9 0.80901699
+1 1
+1.1 0.80901699
+1.2 0.30901699
+1.3 -0.30901699
+1.4 -0.80901699
+1.5 -1
+1.6 -0.80901699
+1.7 -0.30901699
+1.8 0.30901699
+1.9 0.80901699
+};
+\end{axis}
+
+\end{tikzpicture}
