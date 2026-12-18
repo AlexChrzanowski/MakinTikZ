@@ -369,7 +369,7 @@ def _extract_coordinates(obj: PathCollection, float_format: str) -> ExtractedCoo
     if not formatted_rows:
         return None
 
-    is_contour = isinstance(dd, Sized) and len(dd) == 1
+    is_contour = isinstance(dd, Sized) and len(dd) == 1 and len(obj.get_sizes()) == 0
     return ExtractedCoordinates(
         dd_strings=np.array(formatted_rows),
         labels=["x", "y"],
