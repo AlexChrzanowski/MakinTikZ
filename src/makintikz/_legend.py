@@ -45,7 +45,7 @@ def draw_legend(data: TikzData, obj: Legend) -> None:
         # backwards-compatibility with matplotlib < 3.6.0
         ncols = obj._ncol  # type: ignore[attr-defined]  # noqa: SLF001
     nentries = len(obj.get_texts())
-    if ncols == 2 and nentries > ncols:  # noqa: PLR2004
+    if data.strict and ncols == 2 and nentries > ncols:  # noqa: PLR2004
         # PGFPlots transposes both legend labels and their corresponding images.
         # Matplotlib fills two columns top-to-bottom, including an odd last entry.
         data.current_axis_options.add(f"legend columns={(nentries + 1) // 2}")
