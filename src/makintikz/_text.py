@@ -326,7 +326,6 @@ def _figure_label_placement(obj: Text) -> tuple[str, str, tuple[int, int]] | Non
         and obj.get_horizontalalignment() == "center"
         and obj.get_verticalalignment() == "bottom"
         and abs(x - 0.5) < nearly_zero
-        and 0 <= y <= 0.05  # noqa: PLR2004
         and fig.axes
         and y < min(ax.get_position().y0 for ax in fig.axes)
     ):
