@@ -144,12 +144,10 @@ def _draw_polygon(data: TikzData, obj: Patch, draw_options: list) -> list[str]:
 
 def _draw_rectangle(data: TikzData, obj: Rectangle, draw_options: list) -> list[str]:
     """Return the PGFPlots code for rectangles."""
-    # Objects with labels are plot objects (from bar charts, etc).  Even those without
-    # labels explicitly set have a label of "_nolegend_".  Everything else should be
-    # skipped because they likely correspong to axis/legend objects which are handled by
-    # PGFPlots
+    # Unlabeled data rectangles are valid plot artists. Only skip background
+    # rectangles (axes/figure patches), which are not in the axes patch list.
     label = obj.get_label()
-    if label == "":
+    if label == "" and (not isinstance(obj.axes, Axes) or obj not in obj.axes.patches):
         return []
 
     # Get actual label, bar charts by default only give rectangles labels of
@@ -186,7 +184,7 @@ def _draw_rectangle(data: TikzData, obj: Rectangle, draw_options: list) -> list[
         f"rectangle (axis cs:{right_upper_x:{ff}},{right_upper_y:{ff}});\n"
     ]
 
-    if label != "_nolegend_" and str(label) not in data.rectangle_legends:
+    if label and not str(label).startswith("_") and str(label) not in data.rectangle_legends:
         data.rectangle_legends.add(str(label))
         draw_opts = ",".join(draw_options)
         content.append(f"\\addlegendimage{{ybar,ybar legend,{draw_opts}}}\n")
