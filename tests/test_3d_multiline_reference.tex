@@ -5,7 +5,7 @@
 \definecolor{lightgray204}{RGB}{204,204,204}
 
 \begin{axis}[
-height=6in,
+height={min((6in),(8in)*0.97548095)},
 legend cell align={left},
 legend style={
   fill opacity=0.8,
@@ -15,9 +15,11 @@ legend style={
   anchor=north west,
   draw=lightgray204
 },
+plot box ratio=1 1 0.75,
+scale only axis,
 title={Multiple 3D Lines Example},
 view={30}{30},
-width=8in,
+width={min((8in),(6in)/0.97548095)},
 x grid style={darkgray176},
 xlabel={X Axis},
 xmin=-1.21875, xmax=2.21875,

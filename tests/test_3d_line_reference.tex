@@ -5,11 +5,13 @@
 \definecolor{steelblue31119180}{RGB}{31,119,180}
 
 \begin{axis}[
-height=4.8in,
+height={min((4.8in),(6.4in)*0.97548095)},
 legend cell align={left},
 legend style={fill opacity=0.8, draw opacity=1, text opacity=1, draw=lightgray204},
+plot box ratio=1 1 0.75,
+scale only axis,
 view={30}{30},
-width=6.4in,
+width={min((6.4in),(4.8in)/0.97548095)},
 x grid style={darkgray176},
 xmin=-4.6800887, xmax=4.6800887,
 xtick style={color=black},

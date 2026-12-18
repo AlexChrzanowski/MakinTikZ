@@ -412,49 +412,66 @@ def draw_pathcollection(data: TikzData, obj: PathCollection) -> list[str]:
     content: list[str] = []
 
     for path in obj.get_paths():
-        _draw_pathcollection_draw_contour(path, data, path_collection_data)
-        _draw_pathcollection_scatter_sizes(data, path_collection_data)
-
-        # remove duplicates
-        draw_options = sorted(set(path_collection_data.draw_options))
-
-        max_row_length = 80
-        len_row = sum(len(item) for item in draw_options)
-        j0, j1, j2 = ("", ", ", "") if len_row < max_row_length else ("\n  ", ",\n  ", "\n")
-        do = f" [{j0}{{}}{j2}]".format(j1.join(draw_options)) if draw_options else ""
-        content.append(f"{plot_cmd}{do}\n")
-
-        if data.externals_search_path is not None:
-            esp = data.externals_search_path
-            path_collection_data.table_options.append(f"search path={{{esp}}}")
-
-        if len(path_collection_data.table_options) > 0:
-            table_options_str = ", ".join(path_collection_data.table_options)
-            content.append(f"table [{table_options_str}]{{")
-        else:
-            content.append("table{")
-
-        plot_table = []
-        plot_table.append("  ".join(path_collection_data.labels) + "\n")
-        plot_table.extend(" ".join(row) + "\n" for row in path_collection_data.dd_strings)
-
-        if data.externalize_tables:
-            filepath, rel_filepath = _files.new_filepath(data, "table", ".dat")
-            with filepath.open("w") as f:
-                # No encoding handling required: plot_table is only ASCII
-                f.write("".join(plot_table))
-            content.append(str(rel_filepath))
-        else:
-            content.append("%\n")
-            content.extend(plot_table)
-
-        content.append("};\n")
+        _draw_path_for_pathcollection(data, path_collection_data, content, path, plot_cmd)
 
     if path_collection_data.legend_text is not None:
         content.append(
             f"\\addlegendentry{{{_common_texification(path_collection_data.legend_text)}}}\n"
         )
 
+    return content
+
+
+def _draw_path_for_pathcollection(
+    data: TikzData,
+    path_collection_data: PathCollectionData,
+    content: list[str],
+    path: Path,
+    plot_cmd: str,
+) -> list[str]:
+    _draw_pathcollection_draw_contour(path, data, path_collection_data)
+    _draw_pathcollection_scatter_sizes(data, path_collection_data)
+
+    # remove duplicates
+    draw_options = sorted(set(path_collection_data.draw_options))
+
+    max_row_length = 80
+    len_row = sum(len(item) for item in draw_options)
+    j0, j1, j2 = ("", ", ", "") if len_row < max_row_length else ("\n  ", ",\n  ", "\n")
+    do = f" [{j0}{{}}{j2}]".format(j1.join(draw_options)) if draw_options else ""
+    content.append(f"{plot_cmd}{do}\n")
+
+    if data.externals_search_path is not None:
+        esp = data.externals_search_path
+        path_collection_data.table_options.append(f"search path={{{esp}}}")
+
+    if len(path_collection_data.table_options) > 0:
+        table_options_str = ", ".join(path_collection_data.table_options)
+        content.append(f"table [{table_options_str}]{{")
+    else:
+        content.append("table{")
+
+    # modify dd_strings for polar data
+    if _check_x_is_polar(data):
+        path_collection_data.dd_strings[:, 0] = np.rad2deg(
+            path_collection_data.dd_strings[:, 0].astype(float)
+        )
+
+    plot_table = []
+    plot_table.append("  ".join(path_collection_data.labels) + "\n")
+    plot_table.extend(" ".join(row) + "\n" for row in path_collection_data.dd_strings)
+
+    if data.externalize_tables:
+        filepath, rel_filepath = _files.new_filepath(data, "table", ".dat")
+        with filepath.open("w") as f:
+            # No encoding handling required: plot_table is only ASCII
+            f.write("".join(plot_table))
+        content.append(str(rel_filepath))
+    else:
+        content.append("%\n")
+        content.extend(plot_table)
+
+    content.append("};\n")
     return content
 
 
