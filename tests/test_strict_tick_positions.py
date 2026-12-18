@@ -17,6 +17,9 @@ def test_tick_positions(*, strict: bool, side: str) -> None:
             ax.yaxis.tick_right()
         code = makintikz.get_tikz_code(figure=fig, strict=strict)
         assert f"tick pos={side}" in code
+        if strict:
+            anchor = "south" if side == "right" else "north"
+            assert f"xticklabel style={{inner sep=0pt, yshift=0pt, anchor={anchor}}}" in code
         if strict and side == "right":
             assert "xticklabel pos=upper" in code
             assert "yticklabel pos=upper" in code

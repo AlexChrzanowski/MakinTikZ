@@ -878,7 +878,13 @@ class MyAxes:
 
         label_options = ""
         opposite_axis = "x" if "y" in axis else "y"
-        anchor = "north" if "x" in axis else "east"
+        # Labels can move to the top or right independently of the tick marks.
+        ticks = (self.obj.xaxis if axis == "x" else self.obj.yaxis).get_major_ticks()
+        upper = any(t.label2.get_visible() for t in ticks) and not any(
+            t.label1.get_visible() for t in ticks
+        )
+        if upper:
+            self.data.current_axis_options.add(f"{axis}ticklabel pos=upper")
         rcparams_key = axis + "tick.major."
         length = plt.rcParams[rcparams_key + "size"] if "length" not in params else params["length"]
 
@@ -888,7 +894,8 @@ class MyAxes:
         if not self.is_polar and "y" not in axis:
             # Allow PGFPlots to handle polar plot tick label position, to avoid
             # colliding tick labels with the theta axis
-            label_options += f"anchor={anchor}"
+            anchor = "south" if upper else "north"
+            label_options += f"anchor={anchor}, "
 
         self.data.current_axis_options.add(f"{opposite_axis}ticklabel shift={length}pt")
 
@@ -976,7 +983,7 @@ class MyAxes:
                 self.data.current_axis_options.add(z_tick_rotation_and_horizontal_alignment)
 
     def _set_tick_positions(self) -> None:
-        # 3D handling is not necessary. Tick positions automatically chosen for zaxis
+        # 3D plots use the default PGFPlots tick positions and styles.
 
         x_tick_position_string, x_tick_position = _get_effective_tick_position(self.obj, "x")
         y_tick_position_string, y_tick_position = _get_effective_tick_position(self.obj, "y")
@@ -985,15 +992,6 @@ class MyAxes:
         # use axis x line*=top, which would remove the bottom axis line. Matplotlib
         # keeps the bottom axis line and only moves ticks to top.
         if not self.is_3d:
-            # PGFPlots needs separate label-side settings when moving ticks.
-            if self.data.strict:
-                for name, axis in (("x", self.obj.xaxis), ("y", self.obj.yaxis)):
-                    ticks = axis.get_major_ticks()
-                    if any(t.label2.get_visible() for t in ticks) and not any(
-                        t.label1.get_visible() for t in ticks
-                    ):
-                        self.data.current_axis_options.add(f"{name}ticklabel pos=upper")
-            # NOT SUPPORTED FOR 3D PLOTS
             if x_tick_position == y_tick_position and x_tick_position is not None:
                 self.data.current_axis_options.add(f"tick pos={x_tick_position}")
             else:
@@ -1114,7 +1112,7 @@ class MyAxes:
 
 
 def _get_tick_position(obj: Axes, x_or_y: str) -> tuple[str | None, str | None]:
-    # 3D handling is not necessary. Tick positions automatically chosen for zaxis
+    # 3D plots use the default PGFPlots tick positions and styles.
 
     major_ticks = obj.xaxis.majorTicks if x_or_y == "x" else obj.yaxis.majorTicks
 
@@ -1290,7 +1288,7 @@ def _get_pgfplots_ticklabels(ticklabels: list) -> list[str]:
 
 
 def _get_effective_tick_position(obj: Axes, x_or_y: str) -> tuple[str | None, str | None]:
-    # 3D handling is not necessary. Tick positions automatically chosen for zaxis
+    # 3D plots use the default PGFPlots tick positions and styles.
     """Get tick position, considering shared axes in twinx()/twiny() setups.
 
     When axes are overlaid (twin) and share an axis, use the tick config from
