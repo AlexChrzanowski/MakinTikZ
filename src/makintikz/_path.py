@@ -12,6 +12,7 @@ from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Circle, Ellipse, Rectangle
 from matplotlib.path import Path
 from matplotlib.projections.polar import PolarAxes
+from matplotlib.transforms import IdentityTransform
 
 if TYPE_CHECKING:
     from matplotlib.collections import Collection, PathCollection
@@ -358,7 +359,10 @@ def _extract_coordinates(obj: PathCollection, float_format: str) -> ExtractedCoo
         )
 
     dd = obj.get_offsets()
-    if not isinstance(dd, Iterable):
+    if not isinstance(dd, Iterable) or not isinstance(dd, Sized):
+        return None
+    # Matplotlib masks the entire offset when either coordinate is invalid.
+    if len(dd) == 1 and (np.ma.is_masked(dd) or not np.isfinite(dd).all()):
         return None
 
     formatted_rows = [
@@ -369,7 +373,12 @@ def _extract_coordinates(obj: PathCollection, float_format: str) -> ExtractedCoo
     if not formatted_rows:
         return None
 
-    is_contour = isinstance(dd, Sized) and len(dd) == 1
+    # Scatter offsets use data coordinates even after set_sizes([]).
+    is_contour = (
+        len(dd) == 1
+        and len(obj.get_sizes()) == 0
+        and isinstance(obj.get_offset_transform(), IdentityTransform)
+    )
     return ExtractedCoordinates(
         dd_strings=np.array(formatted_rows),
         labels=["x", "y"],
@@ -494,6 +503,16 @@ def _draw_pathcollection_scatter_colormap(data: TikzData, pcd: PathCollectionDat
         mycolormap, is_custom_cmap = _mpl_cmap2pgf_cmap(pcd.obj.get_cmap(), data)
         pcd.draw_options.append("scatter")
         pcd.draw_options.append("colormap" + ("=" if is_custom_cmap else "/") + mycolormap)
+        # A single value cannot establish the color range by itself.
+        if len(pcd.dd_strings) == 1 and not pcd.is_contour:
+            low, high = pcd.obj.get_clim()
+            if low is not None and high is not None and low < high:
+                pcd.draw_options.extend(
+                    [
+                        f"point meta min={low:{data.float_format}}",
+                        f"point meta max={high:{data.float_format}}",
+                    ]
+                )
         sizes_will_vary = len(pcd.obj.get_sizes()) == len(pcd.dd_strings)
         if not sizes_will_vary:
             edgecolors = pcd.obj.get_edgecolors()  # type: ignore[attr-defined]
@@ -718,7 +737,13 @@ def _draw_pathcollection_scatter_sizes(data: TikzData, pcd: PathCollectionData) 
     n_linewidths = len(linewidths)
     n_points = len(pcd.dd_strings)
 
-    if n_points in (n_sizes, n_linewidths):
+    # A single mapped marker needs no per-row hooks. Overriding only the
+    # pre-marker hook leaves PGFPlots' color scope unbalanced.
+    fixed_marker = n_points == 1 and (pcd.obj.get_array() is not None or n_sizes == 0)
+    if fixed_marker and n_linewidths:
+        pcd.draw_options.append(f"line width={linewidths[0]}pt")
+
+    if not fixed_marker and n_points in (n_sizes, n_linewidths):
         # Variable sizes and/or linewidths
         size_options = ["scatter"]
         has_variable_sizes = n_sizes == n_points
