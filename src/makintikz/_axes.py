@@ -1687,9 +1687,18 @@ def _symlog_options(name: str, transform: SymmetricalLogTransform) -> list[str]:
         f"abs(#1)<={adjusted:.15g} ? #1/{adjusted:.15g}*{threshold:.15g}"
         f" : sign(#1)*{threshold:.15g}*{base:.15g}^(abs(#1)-{adjusted:.15g})"
     )
+
+    # Keep intermediate values out of TeX's fixed-point dimension range.
+    # Return a decimal to PGFPlots and restore the caller's math settings.
+    def parse(expression: str) -> str:
+        return (
+            r"{\begingroup\pgfkeys{/pgf/fpu=true,/pgf/fpu/output format=fixed}"
+            r"\pgfmathparse{" + expression + r"}\pgfmathsmuggle\pgfmathresult\endgroup}"
+        )
+
     return [
-        f"{name} coord trafo/.code=" + r"{\pgfmathparse{" + forward + "}}",
-        f"{name} coord inv trafo/.code=" + r"{\pgfmathparse{" + inverse + "}}",
+        f"{name} coord trafo/.code=" + parse(forward),
+        f"{name} coord inv trafo/.code=" + parse(inverse),
         f"scaled {name} ticks=false",
     ]
 

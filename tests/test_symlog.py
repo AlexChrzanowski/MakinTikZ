@@ -26,3 +26,19 @@ def test_symlog(name: str) -> None:
         assert "0 0" in code
     finally:
         plt.close(fig)
+
+
+@pytest.mark.parametrize(("threshold", "limit"), [(1e-7, 1e-5), (1, 1e8), (1e5, 1e7)])
+def test_symlog_extreme_ranges(threshold: float, limit: float) -> None:
+    fig, ax = plt.subplots()
+    try:
+        ax.set_xscale("symlog", linthresh=threshold)
+        ax.plot([-limit, 0, limit], [-1, 0, 1])
+        code = makintikz.get_tikz_code(figure=fig)
+        for key in ("x coord trafo", "x coord inv trafo"):
+            line = next(row for row in code.splitlines() if row.startswith(key))
+            assert "/pgf/fpu=true" in line
+            assert "/pgf/fpu/output format=fixed" in line
+            assert r"\pgfmathsmuggle\pgfmathresult\endgroup" in line
+    finally:
+        plt.close(fig)
