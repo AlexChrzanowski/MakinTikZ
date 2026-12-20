@@ -44,7 +44,13 @@ def draw_legend(data: TikzData, obj: Legend) -> None:
     except AttributeError:
         # backwards-compatibility with matplotlib < 3.6.0
         ncols = obj._ncol  # type: ignore[attr-defined]  # noqa: SLF001
-    if ncols != 1:
+    nentries = len(obj.get_texts())
+    if data.strict and ncols == 2 and nentries > ncols:  # noqa: PLR2004
+        # PGFPlots transposes both legend labels and their corresponding images.
+        # Matplotlib fills two columns top-to-bottom, including an odd last entry.
+        data.current_axis_options.add(f"legend columns={(nentries + 1) // 2}")
+        data.current_axis_options.add("transpose legend")
+    elif ncols != 1:
         data.current_axis_options.add(f"legend columns={ncols}")
 
     # Handle standalone patch legend entries not backed by axes artists
@@ -85,6 +91,8 @@ def _get_legend_style(data: TikzData, obj: Legend) -> list[str]:
         legend_style.insert(0, f"fill opacity={alpha}")
 
     _legend_position_anchor(data, obj, legend_style)
+    if obj.get_frame_on() and frame.get_linewidth() not in (0.0, 1.0):
+        legend_style.append(f"line width={frame.get_linewidth():{data.float_format}}pt")
     _legend_edgecolor(data, obj, legend_style)
     _legend_facecolor(data, obj, legend_style)
 
@@ -242,7 +250,7 @@ def _get_location_from_best(obj: Legend) -> int:
 
 
 def _legend_edgecolor(data: TikzData, obj: Legend, legend_style: list[str]) -> None:
-    if obj.get_frame_on():
+    if obj.get_frame_on() and obj.get_frame().get_linewidth() != 0:
         edgecolor = obj.get_frame().get_edgecolor()
         frame_xcolor, _ = mycol.mpl_color2xcolor(data, edgecolor)
         if frame_xcolor != "black":  # black is default

@@ -27,7 +27,7 @@ from typing_extensions import NotRequired, Unpack
 if TYPE_CHECKING:
     from matplotlib.artist import Artist
 
-from . import _axes, _bar3d, _legend, _line2d, _mesh3d, _patch, _path, _quiver, _text, _util
+from . import _axes, _legend, _line2d, _mesh3d, _patch, _path, _quiver, _text, _util
 from . import _image as img
 from . import _quadmesh as qmsh
 from .__about__ import __version__
@@ -57,7 +57,7 @@ class TikzArgs(TypedDict):
     wrap: NotRequired[bool]
     add_axis_environment: NotRequired[bool]
     extra_axis_parameters: NotRequired[list[str] | None]
-    extra_groupstyle_parameters: NotRequired[list[str]]
+    extra_groupstyle_parameters: NotRequired[list[str] | None]
     extra_tikzpicture_parameters: NotRequired[list[str] | None]
     extra_lines_start: NotRequired[list[str] | None]
     dpi: NotRequired[int | None]
@@ -99,7 +99,10 @@ def get_tikz_code(  # noqa: PLR0913
 ) -> str:
     r"""Main function that converts a matplotlib Figure to tikz.
 
-    :param figure: either a Figure object or 'gcf' (default).
+    :param filepath: either a path or string (required). Indicates where the new makintikz
+                     file should be stored and what the file name will be. Default is None.
+
+    :param figure: either a Figure object or string, default is 'gcf'. Optional.
 
     :param axis_width: If not ``None``, this will be used as figure width within the
                        TikZ/PGFPlots output. If ``axis_height`` is not given,
@@ -142,6 +145,10 @@ def get_tikz_code(  # noqa: PLR0913
                                is to choose other names).
     :type override_externals: bool
 
+    :param externals_search_path: Sets the "search path=" in the \addplot parameter
+                                  options when a path is provided. Default is None.
+    :type externals_search_path: string
+
     :param strict: Whether or not to strictly stick to matplotlib's appearance. This
                    influences, for example, whether tick marks are set exactly as in the
                    matplotlib plot, or if TikZ/PGFPlots can decide where to put the
@@ -165,9 +172,18 @@ def get_tikz_code(  # noqa: PLR0913
                                   to pgfplots. Default is ``None``.
     :type extra_axis_parameters: a list or set of strings for the pfgplots axes.
 
+    :param extra_groupstyle_parameters: Extra groupplot style options to be passed
+                                        (as a list) to pgfplots. Default is ``None``.
+    :type extra_groupstyle_parameters: a list of strings for the pfgplots groupplot style.
+
     :param extra_tikzpicture_parameters: Extra tikzpicture options to be passed
                                          (as a set) to pgfplots.
     :type extra_tikzpicture_parameters: a set of strings for the pfgplots tikzpicture.
+
+    :param extra_lines_start: Adds extra lines or comments to be passed to
+                              pgfplots and dispalyed immediately after
+                              \begin{tikzpicture} is called. Default is None.
+    :type extra_lines_start: a list of strings for the pfgplots tikzpicture.
 
     :param dpi: The resolution in dots per inch of the rendered image in case
                 of QuadMesh plots. If ``None`` it will default to the value
@@ -259,12 +275,12 @@ def get_tikz_code(  # noqa: PLR0913
         savefig_dpi = mpl.rcParams["savefig.dpi"]
         data.dpi = savefig_dpi if isinstance(savefig_dpi, int) else mpl.rcParams["figure.dpi"]
 
-    # print message about necessary pgfplot libs to command line
-    if show_info:
-        _print_pgfplot_libs_message(data)
-
     # gather the file content
     content = _recurse(data, _get_figure(figure))
+
+    # Report libraries after the converters have registered them.
+    if show_info:
+        _print_pgfplot_libs_message(data)
 
     # Check if there is still an open groupplot environment. This occurs if not
     # all of the group plot slots are used.
@@ -351,7 +367,7 @@ def _generate_code(data: TikzData, content: list) -> str:
 
     if data.standalone:
         # When using pdflatex, \\DeclareUnicodeCharacter is necessary.
-        code = data.flavor.standalone(code)
+        code = data.flavor.standalone(code, data)
     return code
 
 
@@ -421,11 +437,13 @@ class _ContentManager:
 
 
 def _draw_collection(data: TikzData, child: Collection) -> list[str]:
-    if isinstance(child, Quiver) or _quiver.is_3d_quiver(child):
+    if isinstance(child, Quiver) or (
+        not _mesh3d.is_errorbar3d(child) and _quiver.is_3d_quiver(child)
+    ):
         return _quiver.draw_quiver(data, child)
     if isinstance(child, (Poly3DCollection, Line3DCollection)):
         return (
-            _bar3d.draw_bar3d(data, child)
+            _mesh3d.draw_poly3d(data, child)
             if isinstance(child, Poly3DCollection)
             else _mesh3d.draw_mesh3d(data, child)
         )

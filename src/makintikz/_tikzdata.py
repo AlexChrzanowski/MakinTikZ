@@ -95,15 +95,21 @@ class Flavors(enum.Enum):
     def end(self, what: str) -> str:
         return self.value[1].format(what)
 
-    def preamble(self, data: TikzData | None = None) -> str:
-        if data is None:
-            pgfplotslibs = "groupplots,dateplot,polar"
-            tikzlibs = "patterns,shapes.arrows,arrows.meta"
+    def preamble(self, data: TikzData | None = None, *, include_defaults: bool = False) -> str:
+        if data is None or include_defaults:
+            pgf_defaults = ["groupplots", "dateplot", "polar"]
+            tikz_defaults = ["patterns", "shapes.arrows", "arrows.meta"]
+            if data is not None:
+                pgf_defaults.extend(sorted(data.pgfplots_libs - set(pgf_defaults)))
+                tikz_defaults.extend(sorted(data.tikz_libs - set(tikz_defaults)))
+            pgfplotslibs = ",".join(pgf_defaults)
+            tikzlibs = ",".join(tikz_defaults)
         else:
             pgfplotslibs = ",".join(data.pgfplots_libs)
             tikzlibs = ",".join(data.tikz_libs)
         return self.value[3].format(pgfplotslibs=pgfplotslibs, tikzlibs=tikzlibs)
 
-    def standalone(self, code: str) -> str:
+    def standalone(self, code: str, data: TikzData | None = None) -> str:
         docenv = self.value[2]
-        return f"{self.preamble()}{self.start(docenv)}\n{code}\n{self.end(docenv)}"
+        preamble = self.preamble(data, include_defaults=True)
+        return f"{preamble}{self.start(docenv)}\n{code}\n{self.end(docenv)}"

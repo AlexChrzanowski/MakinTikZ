@@ -115,7 +115,10 @@ def draw_text(data: TikzData, obj: Text) -> list[str]:
     bbox = obj.get_bbox_patch()
     converter = mpl.colors.ColorConverter()
 
-    scaling = _text_scaling(data, obj, is_figure_label=placement is not None)
+    if placement is not None and placement[0] == "south":
+        scaling = size / data.font_size
+    else:
+        scaling = _text_scaling(data, obj, is_figure_label=placement is not None)
     if scaling != 1.0:
         properties.append(f"scale={scaling:{ff}}")
 
@@ -146,7 +149,12 @@ def draw_text(data: TikzData, obj: Text) -> list[str]:
 
     props = ",\n  ".join(properties)
     text = " ".join([*style, text])
-    content.append(f"\\draw {tikz_pos} node[\n  {props}\n]{{{text}}};\n")
+    if isinstance(obj, Annotation) and content and "(makintikzannotation)" in content[-1]:
+        content.insert(
+            0, f"\\draw {tikz_pos} node[\n  {props},\n  name=makintikzannotation\n]{{{text}}};\n"
+        )
+    else:
+        content.append(f"\\draw {tikz_pos} node[\n  {props}\n]{{{text}}};\n")
     return content
 
 
@@ -202,13 +210,15 @@ def _parse_annotation_coords(float_format: str, coords: str, xy: tuple[float, fl
     if coords == "data":
         x, y = xy
         return f"(axis cs:{x:{float_format}},{y:{float_format}})"
+    if coords == "axes fraction":
+        x, y = xy
+        return f"(rel axis cs:{x:{float_format}},{y:{float_format}})"
     if coords in [
         "figure points",
         "figure pixels",
         "figure fraction",
         "axes points",
         "axes pixels",
-        "axes fraction",
         "data",
         "polar",
     ]:
@@ -282,14 +292,23 @@ def _annotation(data: TikzData, obj: Annotation, content: list[str]) -> str | tu
         text_pos = f"{xy_pos} ++({x:{ff}}{unit},{y:{ff}}{unit})"
     else:
         try:
-            text_pos = _parse_annotation_coords(ff, ann_xycoords, ann_xytext)
+            if not isinstance(ann_textcoords, str):
+                return obj.get_position()
+            text_pos = _parse_annotation_coords(ff, ann_textcoords, ann_xytext)
         except NotImplementedError:
             # Anything else except for explicit positioning is not supported yet
             return obj.get_position()
 
     if obj.arrow_patch:
         style = ",".join(_get_arrow_style(data, obj.arrow_patch))
-        the_arrow = f"\\draw[{style}] {text_pos} -- {xy_pos};\n"
+        # For independent coordinate systems, attach the arrow to the node
+        # boundary rather than the text's alignment point.
+        arrow_start = (
+            "(makintikzannotation)"
+            if "axes fraction" in (ann_xycoords, ann_textcoords)
+            else text_pos
+        )
+        the_arrow = f"\\draw[{style}] {arrow_start} -- {xy_pos};\n"
         content.append(the_arrow)
     return text_pos
 
@@ -309,19 +328,32 @@ def _figure_label_placement(obj: Text) -> tuple[str, str, tuple[int, int]] | Non
     fig = obj.figure
     if fig is None:
         return None
+    nearly_zero = 1e-9
     for attr, (default, bbox_side, node_anchor, direction) in _FIGURE_LABELS.items():
         if obj is not getattr(fig, attr, None):
             continue
         pos = obj.get_position()
         # `_autopos` is set by mpl when x/y were not given (layout engines may
         # then move the text), so fall back to comparing with the defaults.
-        nearly_zero = 1e-9
         at_default = getattr(obj, "_autopos", False) or all(
             abs(a - b) < nearly_zero for a, b in zip(pos, default, strict=True)
         )
         if not at_default:
             return None  # user chose a custom position: keep existing behavior
         return bbox_side, node_anchor, direction
+    # A centered caption in the bottom figure margin belongs below all axes,
+    # not at a fraction of the exported plot's (different) bounding box.
+    x, y = obj.get_position()
+    if (
+        obj in fig.texts
+        and obj.get_transform() == fig.transFigure
+        and obj.get_horizontalalignment() == "center"
+        and obj.get_verticalalignment() == "bottom"
+        and abs(x - 0.5) < nearly_zero
+        and fig.axes
+        and y < min(ax.get_position().y0 for ax in fig.axes)
+    ):
+        return "south", "north", (0, -1)
     return None
 
 

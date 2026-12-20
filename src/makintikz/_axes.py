@@ -175,7 +175,7 @@ class MyAxes:
         xlim, ylim, _zlim = self._set_axis_limits()
         self._set_axis_scaling()
         self._set_axis_on_top()
-        self._set_axis_dimensions(self._get_aspect_ratio(), xlim, ylim)
+        self._set_axis_dimensions(None if self.is_3d else self._get_aspect_ratio(), xlim, ylim)
         self._set_view()
         self._set_axis_positions()
         self._set_ticks()
@@ -372,18 +372,48 @@ class MyAxes:
         self, aspect_num: float | None, xlim: list[float], ylim: list[float]
     ) -> None:
         if self.is_3d:
-            self._apply_3d_axis_dimensions(aspect_num)
+            self._apply_3d_axis_dimensions()
         else:
             self._apply_2d_axis_dimensions(aspect_num, xlim, ylim)
 
-    def _apply_3d_axis_dimensions(self, aspect_num: float | None) -> None:
-        box_aspect = getattr(self.obj, "get_box_aspect", lambda: None)()
-        is_box_equal = box_aspect is not None and np.allclose(box_aspect, 1.0)
+    def _apply_3d_axis_dimensions(self) -> None:
+        # Preserve the physical box proportions and fit its orthographic
+        # projection into the requested dimensions without stretching it.
+        ax = cast("Axes3D", self.obj)
+        box_aspect = ax.get_box_aspect()
+        if box_aspect is None:
+            self._sync_dimension_options()
+            return
 
-        if aspect_num == 1.0 or is_box_equal:
-            self.data.current_axis_options.add("unit vector ratio=1 1 1")
+        ratio = box_aspect / np.max(box_aspect)
+        formatted = " ".join(f"{value:.8g}" for value in ratio)
+        azim, elev = np.deg2rad([ax.azim + 90, ax.elev])
+        projected_width = ratio[0] * abs(np.cos(azim)) + ratio[1] * abs(np.sin(azim))
+        projected_height = (ratio[0] * abs(np.sin(azim)) + ratio[1] * abs(np.cos(azim))) * abs(
+            np.sin(elev)
+        ) + ratio[2] * abs(np.cos(elev))
+        height_ratio = f"{projected_height / projected_width:.8g}"
 
-        self._sync_dimension_options()
+        self.data.current_axis_options.update({f"plot box ratio={formatted}", "scale only axis"})
+        width = self.data.axis_width
+        height = self.data.axis_height
+        if width is None and height is None:
+            width, height = r"\axisdefaultwidth", r"\axisdefaultheight"
+        if width is not None and height is not None:
+            self.data.current_axis_options.update(
+                {
+                    f"width={{min(({width}),({height})/{height_ratio})}}",
+                    f"height={{min(({height}),({width})*{height_ratio})}}",
+                }
+            )
+        elif width is not None:
+            self.data.current_axis_options.update(
+                {f"width={width}", f"height={{{height_ratio}*({width})}}"}
+            )
+        elif height is not None:
+            self.data.current_axis_options.update(
+                {f"height={height}", f"width={{({height})/{height_ratio}}}"}
+            )
 
     def _apply_2d_axis_dimensions(
         self, aspect_num: float | None, xlim: list[float], ylim: list[float]
@@ -721,11 +751,15 @@ class MyAxes:
             force_x_ticklabels |= _has_decimal_padding(self.obj.get_xticklabels())
             force_y_ticklabels |= _has_decimal_padding(self.obj.get_yticklabels())
 
+        # Limits for plain notation. If the exponent (order of magnitude) of the ticks
+        # are below the lower limit or above the upper limit, then uses sci notation.
         powlimits = _get_powerlimits(self.obj)
         self.data.power_limits = powlimits
 
-        # Limits for plain notation. If the exponent (order of magnitude) of the ticks
-        # are below the lower limit or above the upper limit, then uses sci notation.
+        if isinstance(self.obj, AxesGrid) and self.data.strict:
+            # Forces a redraw of the canvas so all ticks are rendered correctly
+            # Otherwise AxesGrid/ImageGrid doesn't return correct tick values/labels
+            self.obj.figure.canvas.draw()
 
         self.data.current_axis_options.update(
             _get_ticks(
@@ -829,6 +863,9 @@ class MyAxes:
                     self.data.current_axis_options.add(
                         f"{axis_name}ticklabel style={{{label_opts}}}"
                     )
+        elif self.is_polar and axis_name == "x":
+            # If polar plot and strict=False, adds a little bit of padding for theta axis labels
+            self.data.current_axis_options.add("xticklabel shift=4pt")
 
         self.data.current_axis_options.add(
             f"{axis_name}tick style={{color={tick_color}{tick_options.strip()}}}"
@@ -889,17 +926,26 @@ class MyAxes:
 
         label_options = ""
         opposite_axis = "x" if "y" in axis else "y"
-        anchor = "north" if "x" in axis else "east"
+        # Labels can move to the top or right independently of the tick marks.
+        ticks = (self.obj.xaxis if axis == "x" else self.obj.yaxis).get_major_ticks()
+        upper = any(t.label2.get_visible() for t in ticks) and not any(
+            t.label1.get_visible() for t in ticks
+        )
+        if upper:
+            self.data.current_axis_options.add(f"{axis}ticklabel pos=upper")
         rcparams_key = axis + "tick.major."
         length = plt.rcParams[rcparams_key + "size"] if "length" not in params else params["length"]
 
         # Shifts label options to account for tick length
         # removes initial offset
-        label_options += f"inner sep=0pt, {opposite_axis}shift=0pt, "
+        if not self.is_polar:
+            label_options += f"inner sep=0pt, {opposite_axis}shift=0pt, "
+
         if not self.is_polar and "y" not in axis:
             # Allow PGFPlots to handle polar plot tick label position, to avoid
             # colliding tick labels with the theta axis
-            label_options += f"anchor={anchor}"
+            anchor = "south" if upper else "north"
+            label_options += f"anchor={anchor}, "
 
         self.data.current_axis_options.add(f"{opposite_axis}ticklabel shift={length}pt")
 
@@ -987,7 +1033,7 @@ class MyAxes:
                 self.data.current_axis_options.add(z_tick_rotation_and_horizontal_alignment)
 
     def _set_tick_positions(self) -> None:
-        # 3D handling is not necessary. Tick positions automatically chosen for zaxis
+        # 3D plots use the default PGFPlots tick positions and styles.
 
         x_tick_position_string, x_tick_position = _get_effective_tick_position(self.obj, "x")
         y_tick_position_string, y_tick_position = _get_effective_tick_position(self.obj, "y")
@@ -995,9 +1041,7 @@ class MyAxes:
         # When x-ticks are only on top (tick_top), use xtick pos=right only - do NOT
         # use axis x line*=top, which would remove the bottom axis line. Matplotlib
         # keeps the bottom axis line and only moves ticks to top.
-        if not self.is_3d and not self.data.strict:
-            # NOT SUPPORTED FOR 3D PLOTS
-            # We want to default to PGFPlot styles
+        if not self.is_3d:
             if x_tick_position == y_tick_position and x_tick_position is not None:
                 self.data.current_axis_options.add(f"tick pos={x_tick_position}")
             else:
@@ -1118,7 +1162,7 @@ class MyAxes:
 
 
 def _get_tick_position(obj: Axes, x_or_y: str) -> tuple[str | None, str | None]:
-    # 3D handling is not necessary. Tick positions automatically chosen for zaxis
+    # 3D plots use the default PGFPlots tick positions and styles.
 
     major_ticks = obj.xaxis.majorTicks if x_or_y == "x" else obj.yaxis.majorTicks
 
@@ -1294,7 +1338,7 @@ def _get_pgfplots_ticklabels(ticklabels: list) -> list[str]:
 
 
 def _get_effective_tick_position(obj: Axes, x_or_y: str) -> tuple[str | None, str | None]:
-    # 3D handling is not necessary. Tick positions automatically chosen for zaxis
+    # 3D plots use the default PGFPlots tick positions and styles.
     """Get tick position, considering shared axes in twinx()/twiny() setups.
 
     When axes are overlaid (twin) and share an axis, use the tick config from

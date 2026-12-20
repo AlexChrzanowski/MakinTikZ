@@ -63,7 +63,8 @@ def draw_line2d(data: TikzData, obj: Line2D) -> list[str]:
     created, which will be interpreted as an external data source in either the file
     '' or '.tex'.  Instead, render nothing.
     """
-    obj_xdata = obj.get_xdata()
+    # 3D cap lines may have no projected x data until the first canvas draw.
+    obj_xdata = obj.get_data_3d()[0] if hasattr(obj, "get_data_3d") else obj.get_xdata()
     xdata = (
         obj_xdata
         if isinstance(obj_xdata, Iterable) and isinstance(obj_xdata, Sized)
