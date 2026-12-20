@@ -132,25 +132,31 @@ Tweaking the plot is straightforward and can be done as part of your TeX work fl
 great examples of how to make your plot look even better.
 
 Of course, not all figures produced by matplotlib can be converted without error.
-Notably, 3D support is currently limited to scatter and line plots.
+Notably, 3D support is currently limited to specific plots.
 
 ## Version 1.1.0 is Here!
 **2D Plots**
-* ```new``` support for polar plots has now been implemented
+* ```new``` added support for polar plots
   
   > <img src="https://raw.githubusercontent.com/AlexChrzanowski/makintikz/refs/heads/main/polarPlot.png" height="200"></img>
   
-* ```new``` support for quiver plots has now been implemented
+* ```new``` added support for quiver plots
   
   > <img src="https://raw.githubusercontent.com/AlexChrzanowski/makintikz/refs/heads/main/quiverPlot.png" height="200"></img>
 
 
-**3D Plots** - Previously unimplemented, 3D plots have now been addressed!
-* ```new``` support for 3D scatter plots has now been added
-* ```new``` support for 3D line plots has now been added
+**3D Plots - Previously unimplemented 3D plots can now be handled by MakinTikZ!**
+* ```new``` added support for 3D scatter plots
 
   > ![](https://raw.githubusercontent.com/AlexChrzanowski/makintikz/refs/heads/main/process.png)
 
+* ```new``` added support for 3D line plots
+* ```new``` added support for 3D wireframe/mesh plots
+* ```new``` added support for 3D and triangulated surface plots (filled wireframe/mesh plots)
+* ```new``` added support for 3D quiver plots
+* ```new``` added support for 3D bar charts
+* ```new``` added support for 3D errorbars
+* Improvements have been made to 3D aspect ratios
 
 ## Installation
 
