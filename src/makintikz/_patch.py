@@ -184,7 +184,7 @@ def _draw_rectangle(data: TikzData, obj: Rectangle, draw_options: list) -> list[
         f"rectangle (axis cs:{right_upper_x:{ff}},{right_upper_y:{ff}});\n"
     ]
 
-    if label and not str(label).startswith("_") and str(label) not in data.rectangle_legends:
+    if label and label != "_nolegend_" and str(label) not in data.rectangle_legends:
         data.rectangle_legends.add(str(label))
         draw_opts = ",".join(draw_options)
         content.append(f"\\addlegendimage{{ybar,ybar legend,{draw_opts}}}\n")
