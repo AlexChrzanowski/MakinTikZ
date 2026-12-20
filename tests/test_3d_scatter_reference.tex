@@ -5,9 +5,11 @@
 \definecolor{steelblue31119180}{RGB}{31,119,180}
 
 \begin{axis}[
-height=4.8in,
+height={min((4.8in),(6.4in)*0.97548095)},
+plot box ratio=1 1 0.75,
+scale only axis,
 view={30}{30},
-width=6.4in,
+width={min((6.4in),(4.8in)/0.97548095)},
 x grid style={darkgray176},
 xlabel={X Label},
 xmin=22.487489, xmax=32.606187,

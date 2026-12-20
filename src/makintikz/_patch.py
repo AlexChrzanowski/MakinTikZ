@@ -6,7 +6,7 @@ from itertools import cycle, islice, tee
 from typing import TYPE_CHECKING
 
 from matplotlib.axes import Axes
-from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, Patch, Rectangle
+from matplotlib.patches import ArrowStyle, Circle, Ellipse, FancyArrowPatch, Patch, Rectangle
 from matplotlib.transforms import Affine2D
 
 from . import _path as mypath
@@ -237,6 +237,26 @@ def _draw_circle(data: TikzData, obj: Circle, draw_options: list) -> list[str]:
 
 
 def _draw_fancy_arrow(data: TikzData, obj: FancyArrowPatch, draw_options: list) -> list[str]:
+    # Filled data-coordinate arrows (including streamplot arrows) should scale
+    # with the axes. Export their actual geometry instead of a fixed TikZ tip.
+    if (
+        isinstance(obj.get_arrowstyle(), ArrowStyle.CurveFilledB)
+        and getattr(obj, "_posA_posB", None) is not None
+        and obj.axes is not None
+        and obj.get_transform() == obj.axes.transData
+    ):
+        options = mypath.get_draw_options(
+            data,
+            mypath.LineData(
+                obj=obj,
+                ec=obj.get_edgecolor(),
+                fc=obj.get_facecolor(),
+                ls=obj.get_linestyle(),
+                lw=obj.get_linewidth(),
+            ),
+        )
+        str_path, _ = mypath.draw_path(data, obj.get_path(), draw_options=options, simplify=False)
+        return [str_path, _patch_legend(obj, options, "area legend")]
     style = _get_arrow_style(data, obj)
     ff = data.float_format
     if obj._posA_posB is not None:  # type: ignore[attr-defined]  # noqa: SLF001  (no known method to obtain posA and posB)
