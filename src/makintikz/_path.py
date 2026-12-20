@@ -11,6 +11,7 @@ from matplotlib.lines import Line2D, _get_dash_pattern  # type: ignore[attr-defi
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Circle, Ellipse, Rectangle
 from matplotlib.path import Path
+from matplotlib.projections.polar import PolarAxes
 
 if TYPE_CHECKING:
     from matplotlib.collections import Collection, PathCollection
@@ -96,14 +97,59 @@ def draw_path(
         return "", False
 
     path = _clamp_path_for_log_scale(data, path)
+    x_is_polar = _check_x_is_polar(data)
+    nodes: list[str] = []
+    is_area = False
 
+    if x_is_polar:
+        nodes.extend(handle_polar_path(data, path, simplify=simplify))
+    else:
+        results = handle_cartesian_path(path, data, simplify=simplify)
+        nodes.extend(results[0])
+        is_area = results[1]
+
+    do = "[{}]".format(", ".join(draw_options)) if draw_options else ""
+    path_command = "\\path {}\n{};\n".format(do, "\n".join(nodes))
+
+    return path_command, is_area
+
+
+def handle_polar_path(data: TikzData, path: Path, *, simplify: bool | None = None) -> list:
+    # Polar variables (in degrees)
+    theta1 = 0
+    rad1 = 0
+    nodes: list[str] = []
+
+    for vert, code in path.iter_segments(simplify=simplify):
+        if code == Path.MOVETO:
+            theta1 = np.degrees(vert[0])
+            rad1 = vert[1]
+        elif code == Path.LINETO:
+            theta2 = np.degrees(vert[0])
+            rad2 = vert[1]
+            if theta1 == theta2:
+                # If the start and end thetas are equal, then we should interpret
+                # the path as a vertical (radial) path
+                nodes.append(f"(axis cs:{theta1},{rad1})")
+                nodes.append(f"--(axis cs:{theta2},{rad2})")
+            else:
+                ax = data.current_mpl_axes
+                xmax = max(ax.get_xticks()) if ax is not None else rad2
+                # Otherwise interpret as a horizontal (theta) path
+                samples = int(max((theta2 - theta1) * (1 + xmax / rad2) / 2, 5))
+                nodes.append(
+                    f"plot[domain={theta1}:{theta2},samples={samples}](axis cs:\\x,{rad2})"
+                )
+    return nodes
+
+
+def handle_cartesian_path(path: Path, data: TikzData, *, simplify: bool | None = None) -> tuple:
     x_is_date = _check_x_is_date(data)
-
-    nodes = []
     ff = data.float_format
     xformat = "" if x_is_date else ff
     prev = None
-    is_area = False
+    nodes: list[str] = []
+
     for vert, code in path.iter_segments(simplify=simplify):
         # For path codes see: http://matplotlib.org/api/path_api.html
         is_area = False
@@ -166,11 +212,7 @@ def draw_path(
 
         # Store the previous point for quadratic Beziers.
         prev = vert[0:2]
-
-    do = "[{}]".format(", ".join(draw_options)) if draw_options else ""
-    path_command = "\\path {}\n{};\n".format(do, "\n".join(nodes))
-
-    return path_command, is_area
+    return nodes, is_area
 
 
 def _clip_circle(clip_path: Circle, ff: str) -> str:
@@ -284,6 +326,15 @@ def _check_x_is_date(data: TikzData) -> bool:
     return isinstance(converter, DateConverter)
 
 
+def _check_x_is_polar(data: TikzData) -> bool:
+    if data.current_mpl_axes is None:
+        # This shouldn't be the case
+        msg = "No axes defined."
+        raise ValueError(msg)
+    ax = data.current_mpl_axes
+    return isinstance(ax, PolarAxes)
+
+
 class ExtractedCoordinates(NamedTuple):
     dd_strings: np.ndarray
     labels: list[str]
@@ -357,54 +408,70 @@ def draw_pathcollection(data: TikzData, obj: PathCollection) -> list[str]:
         _draw_pathcollection_get_marker(path_collection_data)
 
     _draw_pathcollection_drawoptions(data, path_collection_data, line_data)
-
     plot_cmd = "\\addplot3" if coords.is_3d else "\\addplot"
     content: list[str] = []
 
     for path in obj.get_paths():
-        _draw_pathcollection_draw_contour(path, data, path_collection_data)
-        _draw_pathcollection_scatter_sizes(data, path_collection_data)
-
-        # remove duplicates
-        draw_options = sorted(set(path_collection_data.draw_options))
-
-        max_row_length = 80
-        len_row = sum(len(item) for item in draw_options)
-        j0, j1, j2 = ("", ", ", "") if len_row < max_row_length else ("\n  ", ",\n  ", "\n")
-        do = f" [{j0}{{}}{j2}]".format(j1.join(draw_options)) if draw_options else ""
-        content.append(f"{plot_cmd}{do}\n")
-
-        if data.externals_search_path is not None:
-            esp = data.externals_search_path
-            path_collection_data.table_options.append(f"search path={{{esp}}}")
-
-        if len(path_collection_data.table_options) > 0:
-            table_options_str = ", ".join(path_collection_data.table_options)
-            content.append(f"table [{table_options_str}]{{")
-        else:
-            content.append("table{")
-
-        plot_table = []
-        plot_table.append("  ".join(path_collection_data.labels) + "\n")
-        plot_table.extend(" ".join(row) + "\n" for row in path_collection_data.dd_strings)
-
-        if data.externalize_tables:
-            filepath, rel_filepath = _files.new_filepath(data, "table", ".dat")
-            with filepath.open("w") as f:
-                # No encoding handling required: plot_table is only ASCII
-                f.write("".join(plot_table))
-            content.append(str(rel_filepath))
-        else:
-            content.append("%\n")
-            content.extend(plot_table)
-
-        content.append("};\n")
+        _draw_path_for_pathcollection(data, path_collection_data, content, path, plot_cmd)
 
     if path_collection_data.legend_text is not None:
         content.append(
             f"\\addlegendentry{{{_common_texification(path_collection_data.legend_text)}}}\n"
         )
 
+    return content
+
+
+def _draw_path_for_pathcollection(
+    data: TikzData,
+    path_collection_data: PathCollectionData,
+    content: list[str],
+    path: Path,
+    plot_cmd: str,
+) -> list[str]:
+    _draw_pathcollection_draw_contour(path, data, path_collection_data)
+    _draw_pathcollection_scatter_sizes(data, path_collection_data)
+
+    # remove duplicates
+    draw_options = sorted(set(path_collection_data.draw_options))
+
+    max_row_length = 80
+    len_row = sum(len(item) for item in draw_options)
+    j0, j1, j2 = ("", ", ", "") if len_row < max_row_length else ("\n  ", ",\n  ", "\n")
+    do = f" [{j0}{{}}{j2}]".format(j1.join(draw_options)) if draw_options else ""
+    content.append(f"{plot_cmd}{do}\n")
+
+    if data.externals_search_path is not None:
+        esp = data.externals_search_path
+        path_collection_data.table_options.append(f"search path={{{esp}}}")
+
+    if len(path_collection_data.table_options) > 0:
+        table_options_str = ", ".join(path_collection_data.table_options)
+        content.append(f"table [{table_options_str}]{{")
+    else:
+        content.append("table{")
+
+    # modify dd_strings for polar data
+    if _check_x_is_polar(data):
+        path_collection_data.dd_strings[:, 0] = np.rad2deg(
+            path_collection_data.dd_strings[:, 0].astype(float)
+        )
+
+    plot_table = []
+    plot_table.append("  ".join(path_collection_data.labels) + "\n")
+    plot_table.extend(" ".join(row) + "\n" for row in path_collection_data.dd_strings)
+
+    if data.externalize_tables:
+        filepath, rel_filepath = _files.new_filepath(data, "table", ".dat")
+        with filepath.open("w") as f:
+            # No encoding handling required: plot_table is only ASCII
+            f.write("".join(plot_table))
+        content.append(str(rel_filepath))
+    else:
+        content.append("%\n")
+        content.extend(plot_table)
+
+    content.append("};\n")
     return content
 
 
@@ -484,18 +551,35 @@ def _draw_pathcollection_get_facecolors(
 
 
 def _draw_pathcollection_add_individual_color(pcd: PathCollectionData) -> None:
+    has_drawcolor = "draw" in pcd.labels
+    has_fillcolor = "fill" in pcd.labels
+
+    col_def = ""
+    scope = ""
+    if has_drawcolor:
+        col_def += "  \\noexpand\\definecolor{thispointdrawcolor}{RGB}{\\drawcolor}%\n"
+        scope += "draw=thispointdrawcolor"
+    if has_fillcolor:
+        col_def += "  \\noexpand\\definecolor{thispointfillcolor}{RGB}{\\fillcolor}%\n"
+        if has_drawcolor:
+            scope += ", "
+        scope += "fill=thispointfillcolor"
+
     if pcd.add_individual_color_code:
         pcd.draw_options.extend(
             [
                 "scatter",
-                "visualization depends on={value \\thisrow{draw} \\as \\drawcolor}",
-                "visualization depends on={value \\thisrow{fill} \\as \\fillcolor}",
+                "visualization depends on={value \\thisrow{draw} \\as \\drawcolor}"
+                if has_drawcolor
+                else "",
+                "visualization depends on={value \\thisrow{fill} \\as \\fillcolor}"
+                if has_fillcolor
+                else "",
                 "scatter/@pre marker code/.code={%\n"
                 "  \\expanded{%\n"
-                "  \\noexpand\\definecolor{thispointdrawcolor}{RGB}{\\drawcolor}%\n"
-                "  \\noexpand\\definecolor{thispointfillcolor}{RGB}{\\fillcolor}%\n"
+                f"{col_def}"
                 "  }%\n"
-                "  \\scope[draw=thispointdrawcolor, fill=thispointfillcolor]%\n"
+                f"  \\scope[{scope}]%\n"
                 "}",
                 "scatter/@post marker code/.code={%\n  \\endscope\n}",
             ]
@@ -795,6 +879,10 @@ def mpl_linewidth2pgfp_linewidth(data: TikzData, line_width: float) -> str | Non
     matches best with the default mpl style.
     Keep the line width in units of decipoint to make sure we stay in integers.
     """
+    if data.strict:
+        ff = data.float_format
+        return f"line width={line_width:{ff}}pt"
+
     line_width_decipoint = line_width * 4
     try:
         # https://github.com/pgf-tikz/pgf/blob/e9c22dc9fe48f975b7fdb32181f03090b3747499/tex/generic/pgf/frontendlayer/tikz/tikz.code.tex#L1574

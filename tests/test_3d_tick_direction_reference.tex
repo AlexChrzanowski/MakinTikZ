@@ -6,15 +6,17 @@
 \pgfkeys{/pgf/number format/std=-5:6, /pgf/number format/precision=5}
 
 \begin{axis}[
-height=4.8in,
+height={min((4.8in),(6.4in)*0.97548095)},
 minor xtick={},
 minor ytick={},
 minor ztick={},
+plot box ratio=1 1 0.75,
+scale only axis,
 scale ticks above exponent=5,
 scale ticks below exponent=-4,
 tick align=outside,
 view={30}{30},
-width=6.4in,
+width={min((6.4in),(4.8in)/0.97548095)},
 x grid style={darkgray176},
 xlabel={X},
 xmin=-1.1450981, xmax=1.1457834,
@@ -31,7 +33,7 @@ zmin=-0.20833333, zmax=10.208333,
 ztick style={color=black},
 ztick={-2,0,2,4,6,8,10,12}
 ]
-\addplot3 [semithick, steelblue31119180]
+\addplot3 [line width=1.5pt, steelblue31119180]
 table {%
 1 0 0
 0.97924752 0.20266794 0.20408163

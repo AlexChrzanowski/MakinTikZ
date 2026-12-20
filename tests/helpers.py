@@ -51,6 +51,6 @@ def assert_equality(  # type: ignore[no-untyped-def]
     try:
         assert reference == code, filename + "\n" + _unidiff_output(reference, code)
     except AssertionError:
-        with (this_dir / f"{filename[:-4]}_output.tex").open("w") as f:
+        with (this_dir / f"{filename[:-4]}_output.tex").open("w", encoding="utf-8") as f:
             f.write(code)
     assert reference == code, filename + "\n" + _unidiff_output(reference, code)
